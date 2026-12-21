@@ -19,8 +19,11 @@
         border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;
         transition:transform .18s ease,background .18s ease,border-color .18s ease;}
   .card:hover{transform:translateY(-5px);background:var(--hover);border-color:var(--accent);}
-  .thumb{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;
+  .thumb{position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;
          background:linear-gradient(135deg,#2a3260,#1a1f36);}
+  .thumb .ico{position:absolute;inset:0;display:flex;align-items:center;
+              justify-content:center;font-size:2.6rem;opacity:.55;}
+  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
   .body{padding:16px 18px 20px;}
   .num{display:inline-block;font-size:.72rem;font-weight:700;color:var(--accent);
        background:rgba(108,140,255,.14);border-radius:6px;padding:3px 8px;margin-bottom:10px;}
@@ -37,8 +40,12 @@
 </header>
 
 <main class="grid">
+
+  <!-- ===== 01 ===== -->
   <a class="card" href="01-baeumggaebi/">
-    <img class="thumb" src="images/baeumggaebi.png" alt="배움깨비 미리보기">
+    <div class="thumb"><span class="ico">🧠</span>
+      <img src="images/baeumggaebi.png" alt="배움깨비 미리보기" onerror="this.remove()">
+    </div>
     <div class="body">
       <span class="num">01</span>
       <h2>배움깨비</h2>
@@ -46,8 +53,11 @@
     </div>
   </a>
 
+  <!-- ===== 02 ===== -->
   <a class="card" href="02-ricoder/">
-    <img class="thumb" src="images/ricoder.png" alt="리코더 미리보기">
+    <div class="thumb"><span class="ico">🎵</span>
+      <img src="images/ricoder.png" alt="리코더 미리보기" onerror="this.remove()">
+    </div>
     <div class="body">
       <span class="num">02</span>
       <h2>리코더</h2>
@@ -55,14 +65,39 @@
     </div>
   </a>
 
+  <!-- ===== 03 ===== -->
   <a class="card" href="03-make/">
-    <img class="thumb" src="images/make.png" alt="만들기 미리보기">
+    <div class="thumb"><span class="ico">🛠️</span>
+      <img src="images/make.png" alt="만들기 미리보기" onerror="this.remove()">
+    </div>
     <div class="body">
       <span class="num">03</span>
       <h2>만들기</h2>
       <p class="desc">직접 조작하며 만드는 창작 게임</p>
     </div>
   </a>
+
+  <!-- ============================================================
+       ▼▼▼ 게임을 추가할 때는 아래 주석을 풀고 값만 바꾸세요 ▼▼▼
+       필요한 것 3가지:
+         1) 게임 폴더 업로드 (예: 04-space-shooter/index.html)
+         2) images 폴더에 썸네일 업로드 (예: images/space-shooter.png)
+         3) 아래 카드의 href / src / 번호 / 제목 / 설명 수정
+       ============================================================
+
+  <a class="card" href="04-폴더명/">
+    <div class="thumb"><span class="ico">🎮</span>
+      <img src="images/파일명.png" alt="게임4 미리보기" onerror="this.remove()">
+    </div>
+    <div class="body">
+      <span class="num">04</span>
+      <h2>게임4 제목</h2>
+      <p class="desc">한 줄 설명</p>
+    </div>
+  </a>
+  -->
+  <!-- 05번부터는 위 카드 한 덩어리를 통째로 복사해서 번호만 바꾸면 됩니다 -->
+
 </main>
 
 <footer>© 2026 jazztocla-debug</footer>
