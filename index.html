@@ -1,3 +1,71 @@
-<a class="card" href="01-baeumggaebi/">배움깨비</a>
-<a class="card" href="02-ricoder/">리코더</a>
-<a class="card" href="03-make/">만들기</a>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 4학년 게임 모음</title>
+<style>
+  :root{--bg:#0f1220;--card:#1a1f36;--hover:#232a4a;--text:#eef1ff;--sub:#9aa3c7;--accent:#6c8cff;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+       background:radial-gradient(circle at 20% 0%,#1b2350 0%,var(--bg) 55%);
+       color:var(--text);min-height:100vh;padding:56px 20px 72px;}
+  header{max-width:1000px;margin:0 auto 40px;text-align:center;}
+  h1{font-size:2rem;letter-spacing:-.5px;}
+  header p{margin-top:10px;color:var(--sub);font-size:.95rem;}
+  .grid{max-width:1000px;margin:0 auto;display:grid;
+        grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px;}
+  .card{display:block;background:var(--card);border:1px solid rgba(255,255,255,.07);
+        border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;
+        transition:transform .18s ease,background .18s ease,border-color .18s ease;}
+  .card:hover{transform:translateY(-5px);background:var(--hover);border-color:var(--accent);}
+  .thumb{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;
+         background:linear-gradient(135deg,#2a3260,#1a1f36);}
+  .body{padding:16px 18px 20px;}
+  .num{display:inline-block;font-size:.72rem;font-weight:700;color:var(--accent);
+       background:rgba(108,140,255,.14);border-radius:6px;padding:3px 8px;margin-bottom:10px;}
+  .card h2{font-size:1.05rem;margin-bottom:6px;}
+  .desc{font-size:.82rem;color:var(--sub);line-height:1.5;}
+  footer{max-width:1000px;margin:56px auto 0;text-align:center;color:var(--sub);font-size:.8rem;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎮 2026 4학년 게임 모음</h1>
+  <p>카드를 누르면 게임이 열립니다.</p>
+</header>
+
+<main class="grid">
+  <a class="card" href="01-baeumggaebi/">
+    <img class="thumb" src="images/baeumggaebi.png" alt="배움깨비 미리보기">
+    <div class="body">
+      <span class="num">01</span>
+      <h2>배움깨비</h2>
+      <p class="desc">학습 내용을 게임으로 익히는 퀴즈형 게임</p>
+    </div>
+  </a>
+
+  <a class="card" href="02-ricoder/">
+    <img class="thumb" src="images/ricoder.png" alt="리코더 미리보기">
+    <div class="body">
+      <span class="num">02</span>
+      <h2>리코더</h2>
+      <p class="desc">리코더 연주를 따라 하는 음악 게임</p>
+    </div>
+  </a>
+
+  <a class="card" href="03-make/">
+    <img class="thumb" src="images/make.png" alt="만들기 미리보기">
+    <div class="body">
+      <span class="num">03</span>
+      <h2>만들기</h2>
+      <p class="desc">직접 조작하며 만드는 창작 게임</p>
+    </div>
+  </a>
+</main>
+
+<footer>© 2026 jazztocla-debug</footer>
+
+</body>
+</html>
