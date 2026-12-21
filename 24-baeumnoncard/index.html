@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>배움몬 카드 원정대</title>
+<meta name="claude:search" content="가로 화면 태블릿용 학습 카드 배틀 게임. 4학년 1학기 아홉 과목 단원을 담은 서로 다른 배움몬 카드 89종을 모으고, 카드를 낼 때마다 그 카드의 문제를 맞혀야 마법과 공격이 발동한다. 일반·희귀·영웅·전설 카드 색, 몬스터 약점 과목, 문 고르기 원정, 카드 도감이 있다. 교육용 로그라이크 카드 게임.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<style>
+/* VOICE: 초등학생이 한눈에 알아보는 신나는 마법 카드 대결 — 크고 분명하게
+   IDEA: 마법 학교 결투장 — 위쪽 무대에 배움이와 몬스터, 아래에 큼직한 마법 카드 네 장
+   PICTURE: 도트 배움몬 그림이 든 카드가 문제를 맞히면 빛나며 날아가 몬스터를 맞히는 장면
+   COLOUR and TYPE: 밤하늘 남보라 바탕, 카드 테두리는 희귀도 색(회색·파랑·보라·금색), 과목은 작은 띠 / Galmuri 도트 글꼴
+   LAYOUT: 가로 한 화면 — 위 정보줄, 위쪽 넓은 무대, 아래 손패 네 장과 행동 별·턴 넘기기 */
+:root{color-scheme:dark;--bg:#151033;--paper:#fffaf0;--ink:#1d1b26;--acc:#ffd23f;--hp:#ef4b5c;--line:rgba(255,255,255,.15)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:'Galmuri11','Galmuri9',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer}
+.tg{display:inline-block;padding:1px 7px;border-radius:6px;color:#fff;font-size:12px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:fixed;inset:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 25%,#33287a,var(--bg) 72%)}
+#top{display:flex;align-items:center;gap:14px;padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));background:rgba(0,0,0,.25);border-bottom:1px solid var(--line);min-height:54px;flex:none}
+#top .st{display:flex;align-items:center;gap:6px;font-size:17px;white-space:nowrap}
+#top .st i{font-style:normal;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;font-size:13px}
+#top .sp{flex:1}
+#top .tb{min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#3a2f7a;font-size:14px}
+#scr{flex:1;position:relative;overflow:hidden}
+#toast{position:fixed;left:50%;top:66px;transform:translateX(-50%);background:rgba(20,16,50,.94);border:1px solid var(--line);border-radius:12px;padding:10px 22px;font-size:17px;display:none;z-index:40;white-space:nowrap}
+#toast.on{display:block;animation:dn .25s}
+@keyframes dn{from{transform:translate(-50%,-14px);opacity:0}}
+#modal{position:fixed;inset:0;background:rgba(6,4,20,.72);display:none;align-items:center;justify-content:center;z-index:30;padding:18px}
+#modal.on{display:flex}
+.sheet{background:var(--paper);color:var(--ink);border-radius:18px;padding:18px 20px;width:min(1000px,96vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.sheet h3{margin:0 0 12px;font-size:20px;font-weight:400;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.x{border:2px solid #2a2540;background:#fff;color:#2a2540;border-radius:9px;padding:4px 14px;min-height:42px;font-size:15px}
+.big{min-height:58px;padding:0 28px;border-radius:14px;border:0;background:var(--acc);color:#3a2a00;font-size:19px;box-shadow:0 5px 0 #b8901a}
+.big.s{background:#fff;color:#2a2540;box-shadow:0 5px 0 #9b95b8}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b8901a}
+#banner{position:fixed;left:0;right:0;top:34%;display:none;justify-content:center;z-index:35;pointer-events:none}
+#banner.on{display:flex}
+#banner div{padding:16px 60px;font-size:clamp(26px,5vw,44px);transform:skewX(-10deg);box-shadow:0 10px 40px rgba(0,0,0,.5);animation:sl .35s ease-out;white-space:nowrap}
+#banner .ok{background:linear-gradient(90deg,#1f9a4a,#4fd07a)}#banner .no{background:linear-gradient(90deg,#b8323a,#ff6b6b)}#banner .info{background:linear-gradient(90deg,#4b2aa0,#8a4dff)}
+@keyframes sl{from{transform:translateX(-80vw) skewX(-10deg)}}
+</style>
+<div id="app"><div id="top"></div><div id="scr"></div></div>
+<div id="modal"></div><div id="toast"></div><div id="banner"></div>
+<style>
+/* 카드: 테두리 색 = 희귀도, 위쪽 띠 = 과목 */
+.card{--rf:#a7a2b8;--rb:#fbf9ff;--sc:#888;width:178px;height:262px;border-radius:15px;background:var(--rb);color:var(--ink);position:relative;display:flex;flex-direction:column;box-shadow:0 8px 20px rgba(0,0,0,.5);border:5px solid var(--rf);flex:none;overflow:hidden;text-align:center;transition:transform .18s,box-shadow .18s}
+.card.L{border-color:transparent;background:linear-gradient(var(--rb),var(--rb)) padding-box,linear-gradient(135deg,#fff3a0,#e8a400,#ffdf6b,#c78000) border-box;box-shadow:0 0 22px rgba(255,200,40,.7),0 8px 20px rgba(0,0,0,.5)}
+.card.e{box-shadow:0 0 16px rgba(155,77,255,.6),0 8px 20px rgba(0,0,0,.5)}
+.card .sb{background:var(--sc);color:#fff;font-size:12px;padding:3px 6px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card .sb span{margin-left:5px}
+.card .nm{font-size:16px;line-height:1.2;padding:6px 6px 2px;min-height:44px;display:flex;align-items:center;justify-content:center;word-break:keep-all}
+.card .art{height:74px;margin:0 10px;border-radius:10px;background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 28%,#fff),color-mix(in srgb,var(--sc) 10%,#fff));display:grid;place-items:center;position:relative}
+.card .art img{width:68px;height:68px;image-rendering:pixelated}
+.card .mon{position:absolute;bottom:2px;right:6px;font-size:10px;color:#5d5872}
+.card .fx{font-size:17px;color:#c23a2a;margin:6px 6px 0;line-height:1.25;word-break:keep-all}
+.card .fx small{display:block;font-size:11px;color:#6b6680;margin-top:2px}
+.card .ln{font-size:11px;line-height:1.35;color:#3d3851;background:rgba(0,0,0,.05);margin:6px 8px 0;border-radius:7px;padding:4px 5px;flex:1;display:flex;align-items:center;justify-content:center;word-break:keep-all}
+.card .rr{font-size:11px;color:var(--rf);padding:3px 0 5px;font-weight:700;letter-spacing:.05em}
+.card.L .rr{color:#b87d00}
+.card .lv{position:absolute;right:6px;top:30px;font-size:13px;color:#e8a400;text-shadow:0 1px 0 #000}
+.card .wk{position:absolute;left:6px;top:30px;font-size:11px;background:#ff3b3b;color:#fff;border-radius:6px;padding:1px 6px;animation:blink .8s infinite alternate}
+@keyframes blink{to{opacity:.55}}
+.cardrow{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.cardrow .card{cursor:pointer}.cardrow .card:hover{transform:translateY(-6px)}
+.price{margin-top:8px;text-align:center;font-size:17px;color:var(--acc)}
+.mini .card{transform:scale(.72);margin:-36px -24px}
+</style>
+<style>
+/* 전투 */
+.bt{position:absolute;inset:0;display:grid;grid-template-rows:1fr auto}
+.stage{position:relative;display:flex;align-items:flex-start;justify-content:space-between;padding:2.5vh 5vw 0}
+.hero{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.hero img{width:min(170px,22vh);height:min(170px,22vh);image-rendering:pixelated;transform:scaleX(-1)}
+.ens{display:flex;gap:3vw;align-items:flex-start}
+.en{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;cursor:pointer;padding:6px;border-radius:16px}
+.en img{width:min(150px,20vh);height:min(150px,20vh);image-rendering:pixelated}
+.en.big img{width:min(200px,26vh);height:min(200px,26vh)}
+.en.tgt{background:rgba(255,210,63,.1);outline:3px dashed var(--acc)}
+.en.tgt::before{content:'▼ 목표';position:absolute;top:-24px;left:50%;transform:translateX(-50%);color:var(--acc);font-size:14px;white-space:nowrap}
+.en.dead{opacity:0;transform:scale(.6);transition:all .5s;pointer-events:none}
+.bar{width:min(190px,24vh);height:20px;border-radius:10px;background:rgba(0,0,0,.5);position:relative;overflow:hidden;border:2px solid rgba(255,255,255,.3)}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff7a85,var(--hp));transition:width .35s}
+.bar span{position:relative;font-size:14px;display:block;text-align:center;line-height:16px}
+.bar.me i{background:linear-gradient(#7ee09a,#2fae55)}
+.say{font-size:16px;background:#fff;color:var(--ink);border-radius:12px;padding:6px 12px;position:relative;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.say::after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+.say.atk{background:#ffe1e1}.say.atk b{color:#d12;font-weight:400}.say.big{background:#ff4a4a;color:#fff;animation:blink .5s infinite alternate}
+.say.big b{color:#fff;font-weight:400}
+.weak{font-size:13px;display:flex;gap:4px;align-items:center}
+.sts{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;min-height:22px}
+.sts span{font-size:12px;padding:2px 7px;border-radius:7px;background:rgba(0,0,0,.45);border:1px solid var(--line)}
+.ename{font-size:15px}
+.flt{position:absolute;left:50%;top:22%;font-size:40px;pointer-events:none;animation:flt 1s forwards;text-shadow:0 3px 0 #000;z-index:6;white-space:nowrap;transform:translateX(-50%)}
+.flt.s{font-size:22px}
+@keyframes flt{0%{transform:translate(-50%,10px) scale(.6)}20%{transform:translate(-50%,0) scale(1.2)}100%{transform:translate(-50%,-70px) scale(1);opacity:0}}
+.shake{animation:shk .4s}
+@keyframes shk{20%{transform:translateX(-12px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(6px)}}
+.hitf img{animation:hf .35s}
+@keyframes hf{30%{filter:brightness(3) saturate(0)}}
+.lunge{animation:lg .45s}
+@keyframes lg{40%{transform:translateX(-60px) scale(1.08)}}
+.dock{display:grid;grid-template-columns:150px 1fr 150px;align-items:end;gap:12px;padding:0 max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));min-height:290px}
+.acts{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:30px}
+.acts .stars{display:flex;gap:6px}
+.acts .stars i{width:40px;height:40px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);background:var(--acc)}
+.acts .stars i.u{background:rgba(255,255,255,.18)}
+.acts b{font-weight:400;font-size:15px;text-align:center;line-height:1.35}
+.pile{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#3a2f7a;font-size:13px}
+.hand{display:flex;justify-content:center;align-items:flex-end;gap:14px;height:290px;padding-bottom:6px}
+.hand .card{cursor:pointer}
+.hand .card:hover{transform:translateY(-16px)}
+.hand .card.off{filter:grayscale(.7) brightness(.7)}
+.endb{min-height:70px;width:140px;border-radius:16px;border:0;background:#ef6b3a;color:#fff;font-size:19px;box-shadow:0 5px 0 #a33f1a;margin-bottom:30px;line-height:1.2}
+.endb.glow{animation:pul 1s infinite alternate}
+@keyframes pul{to{box-shadow:0 5px 0 #a33f1a,0 0 24px #ffb08a}}
+.endb[disabled]{opacity:.5}
+.guide{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(0,0,0,.5);border-radius:10px;padding:6px 14px;font-size:15px;white-space:nowrap}
+/* 마법 효과 */
+.fly{position:fixed;z-index:25;pointer-events:none;transition:transform .45s cubic-bezier(.3,.7,.3,1),opacity .45s}
+.orb{position:fixed;z-index:26;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;pointer-events:none;display:grid;place-items:center;font-size:20px;color:#fff;box-shadow:0 0 30px 10px var(--oc);background:radial-gradient(circle,#fff,var(--oc) 55%);transition:transform .42s cubic-bezier(.5,0,.8,.6)}
+.boom{position:fixed;z-index:26;pointer-events:none;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:6px solid var(--oc);animation:bm .5s forwards}
+@keyframes bm{to{transform:scale(9);opacity:0}}
+.spark{position:fixed;z-index:26;width:10px;height:10px;margin:-5px;background:var(--oc);border-radius:2px;pointer-events:none;animation:sp .6s forwards}
+@keyframes sp{to{transform:translate(var(--dx),var(--dy)) rotate(200deg);opacity:0}}
+.crack{animation:ck .8s forwards}
+@keyframes ck{20%{transform:translateX(-10px) rotate(-4deg)}40%{transform:translateX(10px) rotate(4deg);filter:grayscale(1)}100%{transform:translateY(260px) rotate(20deg);opacity:0;filter:grayscale(1)}}
+.heal{position:fixed;z-index:26;width:16px;height:16px;margin:-8px;background:#6bff9a;border-radius:50%;box-shadow:0 0 12px #6bff9a;pointer-events:none;animation:hl 1s forwards}
+@keyframes hl{to{transform:translateY(-120px);opacity:0}}
+/* 문제 */
+.qwrap{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start}
+.qhd{font-size:20px;margin-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qhd b{font-weight:400;color:#6b2aa0}
+.tm{height:7px;background:#e5e0f2;border-radius:4px;overflow:hidden;margin-bottom:12px}.tm i{display:block;height:100%;background:var(--acc);animation:tm 4s linear forwards}
+@keyframes tm{from{width:100%}to{width:0}}
+.qq{font-size:clamp(20px,3.2vh,26px);line-height:1.45;margin:0 0 14px;padding:14px 16px;background:#f2eefc;border-radius:12px;word-break:keep-all}
+.ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ops button{min-height:62px;border:2px solid #2a2540;background:#fff;color:#1d1b26;border-radius:12px;padding:8px 12px;text-align:left;font-size:18px;display:flex;gap:10px;align-items:center;box-shadow:0 3px 0 #c9c2dc;word-break:keep-all}
+.ops button em{font-style:normal;background:#2a2540;color:#fff;border-radius:5px;padding:0 7px;font-size:13px;flex:none}
+.ops button.ok{background:#c9f5cf;border-color:#2b9a46}.ops button.no{background:#ffd0d0;border-color:#c33}
+.qn{margin:12px 0 0;font-size:14px;color:#6b6680}
+.res{margin-top:12px;font-size:18px;padding:10px 14px;border-radius:10px}
+.res.ok{background:#d8f7de;color:#17622f}.res.no{background:#ffe0e0;color:#9a1b1b}
+/* 공통 화면 */
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;text-align:center;overflow:auto}
+.center h2{margin:0;font-weight:400;font-size:clamp(28px,5vh,42px);color:var(--acc)}
+.center p{margin:0;color:#d8d2f5;max-width:44em;line-height:1.6;word-break:keep-all;font-size:17px}
+.doors{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+.door{width:220px;height:280px;border-radius:110px 110px 18px 18px;border:4px solid var(--dc);background:linear-gradient(180deg,color-mix(in srgb,var(--dc) 40%,#1a1440),#1a1440);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;text-align:center;transition:transform .15s}
+.door:hover{transform:translateY(-8px)}
+.door .ic{width:84px;height:84px;border-radius:50%;background:var(--dc);display:grid;place-items:center;font-size:36px;color:#fff;box-shadow:0 0 24px var(--dc)}
+.door b{font-weight:400;font-size:22px}
+.door span{font-size:14px;color:#d8d2f5;line-height:1.5;word-break:keep-all}
+.prog{display:flex;gap:6px;align-items:center}
+.prog i{width:22px;height:8px;border-radius:4px;background:rgba(255,255,255,.18)}.prog i.d{background:var(--acc)}.prog i.b{width:30px;background:#a02ad8}
+.opts{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.opt{width:280px;min-height:150px;border-radius:16px;background:rgba(255,255,255,.08);border:2px solid var(--line);padding:18px;text-align:left;display:flex;flex-direction:column;gap:8px}
+.opt:hover{border-color:var(--acc)}
+.opt b{font-weight:400;font-size:20px;color:var(--acc)}
+.opt span{font-size:15px;color:#d8d2f5;line-height:1.5;word-break:keep-all}
+.opt[disabled]{opacity:.4}
+.title{position:absolute;inset:0;display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:4vw;padding:5vh 6vw}
+.title h1{margin:0;font-size:clamp(46px,9vh,86px);line-height:1;font-weight:400;color:var(--acc);text-shadow:4px 4px 0 #0c0a20}
+.title h1 small{display:block;font-size:.36em;color:#fff;margin-top:12px}
+.title p{margin:18px 0 22px;color:#d8d2f5;font-size:clamp(15px,2.2vh,18px);line-height:1.65;max-width:32em;word-break:keep-all}
+.fan{position:relative;height:330px}
+.skin{width:200px;border-radius:18px;background:rgba(255,255,255,.07);border:3px solid var(--line);padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.skin:hover,.skin.on{border-color:var(--acc)}
+.skin img{width:130px;height:130px;image-rendering:pixelated}
+.shopw{position:absolute;inset:0;padding:14px 3vw 20px;overflow:auto;display:flex;flex-direction:column;gap:14px;align-items:center}
+.shopw h2{margin:0;font-weight:400;font-size:26px;color:var(--acc)}
+.sold{opacity:.2;pointer-events:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:14px;color:#d8d2f5}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:16px;height:16px;border-radius:4px;border:3px solid}
+#rot{position:fixed;inset:0;z-index:60;background:#120e2e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:20px;text-align:center;padding:30px}
+@media (orientation:portrait){#rot{display:flex}}
+@media (max-height:700px){.card{width:150px;height:224px}.card .art{height:56px}.card .art img{width:52px;height:52px}.card .nm{font-size:14px;min-height:38px}.card .fx{font-size:15px}.card .ln{font-size:10px}.hand{height:240px}.dock{min-height:240px}.hero img{width:130px;height:130px}.en img{width:120px;height:120px}.en.big img{width:160px;height:160px}}
+</style>
+<div id="rot">태블릿을 가로로 돌려 주세요<small style="font-size:14px;color:#a9a3d6">배움몬 카드 원정대는 가로 화면용 게임이에요.</small></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[Math.floor(R()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function rng(seed){let t=seed>>>0;return()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function jo(w,a,b){const c=w.charCodeAt(w.length-1);if(c<0xAC00||c>0xD7A3)return w+b;return w+((c-0xAC00)%28?a:b)}
+
+/* ---------- 과목 ---------- */
+const SB={MAL:{n:'국어',c:'#3a80dc'},SU:{n:'수학',c:'#ef7d28'},SA:{n:'사회',c:'#9e5bd2'},GWA:{n:'과학',c:'#2f9e4d'},EN:{n:'영어',c:'#e04f84'},DO:{n:'도덕',c:'#159e98'},MU:{n:'음악',c:'#c99400'},AR:{n:'미술',c:'#e8665a'},PE:{n:'체육',c:'#d63636'},BA:{n:'기본',c:'#7d7896'}};
+const tag=s=>`<span class="tg" style="background:${SB[s].c}">${SB[s].n}</span>`;
+
+/* ---------- 단원(4학년 1학기 연간 지도 계획) ---------- */
+const UN={
+k1:['MAL','1. 깊이 있게 읽어요','인물들의 관계와 이야기의 흐름, 질문을 만들며 내용 짐작하기'],
+k2:['MAL','2. 서로 다른 의견','절차를 지키며 토의하기, 글쓴이의 의견과 내 생각 비교하기'],
+k3:['MAL','3. 자세하게 살펴요','낱말의 의미 관계, 관찰하여 보고하는 글 쓰기'],
+k4:['MAL','인터넷에서 자료를 찾아요','목적에 맞는 자료 찾기, 믿을 만한 자료인지 확인하기'],
+k5:['MAL','4. 뜻을 파악하며 읽어요','여러 가지로 해석되는 낱말, 가리키는 말, 중심 생각 파악하기'],
+k6:['MAL','5. 말과 글로 전하는 생각','자신 있게 발표하기, 독서 감상문 쓰기'],
+k7:['MAL','6. 경험을 표현해요','원인과 결과 생각하며 말하기, 감각적 표현으로 경험 쓰기'],
+s1:['SU','1. 큰 수','만·억·조, 뛰어 세기, 수의 크기 비교'],
+s2:['SU','2. 각도','각도 재기, 예각과 둔각, 각도의 합과 차, 삼각형·사각형 각의 합'],
+s3:['SU','3. 곱셈과 나눗셈','(세 자리 수)×(몇십몇), 몇십몇으로 나누기, 어림셈'],
+s4:['SU','4. 평면도형의 이동','밀기, 뒤집기, 돌리기'],
+s5:['SU','5. 막대그래프','막대그래프 읽기와 나타내기, 생활에 활용하기'],
+s6:['SU','6. 규칙과 관계','수·도형·계산식의 배열에서 규칙 찾기'],
+a1:['SA','1. 지도로 만나는 우리 지역','방위, 기호와 범례, 등고선, 축척'],
+a2:['SA','1. 우리 지역의 위치와 특성','위치와 지형, 면적과 인구, 기온과 강수량'],
+a3:['SA','2. 우리 지역의 국가유산과 역사','국가유산의 가치, 지역의 역사 조사와 보존'],
+a4:['SA','3. 경제활동과 합리적 선택','선택의 문제, 합리적 선택의 방법'],
+a5:['SA','3. 교류하며 발전하는 우리 지역','생산과 소비, 지역 간 교류'],
+g1:['GWA','자석의 이용','자석에 붙는 물체, 자석의 극, 나침반'],
+g2:['GWA','물의 상태 변화','얼음·물·수증기, 증발과 끓음, 응결'],
+g3:['GWA','땅의 변화','흐르는 물의 작용, 화산과 암석, 지진'],
+g4:['GWA','다양한 생물과 우리 생활','균류·원생생물·세균, 생물이 주는 영향'],
+e1:['EN','1. How Are You?','안부 묻고 답하기, 때에 맞는 인사'],
+e2:['EN','2. This Is Kaya','다른 사람 소개하기'],
+e3:['EN','3. Are You Okay?','감정이나 상태 묻고 답하기'],
+e4:['EN','4. Is This Your Bag?','물건 주인 묻기, 색깔 말하기'],
+e5:['EN','5. Where Is My Watch?','물건의 위치 묻고 답하기'],
+e6:['EN',"6. Let's Play Soccer",'제안하고 답하기'],
+d1:['DO','1. 바르고 곧은 길','정직의 의미와 가치, 정직한 행동'],
+d2:['DO','2. 도덕적인 나','도덕의 의미, 관점 바꿔 생각하기, 성찰'],
+d3:['DO','3. 배려하는 우리','친구 사이의 배려, 배려 실천'],
+d4:['DO','4. 도덕적인 생활을 위한 탐구','탐구 질문, 토의로 최선안 찾기'],
+m1:['MU','장단과 셈여림','자진모리·세마치·중중모리장단, 셈여림'],
+m2:['MU','감상과 악기','동물의 사육제, 칼림바, 판소리 흥보가'],
+m3:['MU','가락과 리듬','미와 솔, 리코더 2중주, 말 노래'],
+y1:['AR','생활 속 미술과 표정','생활에 미술 더하기, 표정과 자화상'],
+y2:['AR','느낌이 보이게','질감과 양감, 콜라주'],
+y3:['AR','즐거움·비·종이 공예','생동감, 비 표현, 종이 공예, 감상'],
+p1:['PE','달리기와 체력','전력 달리기, 이어달리기, 체격과 체력'],
+p2:['PE','공 다루기','던지고 받기, 차고 멈추기, 공 몰기'],
+p3:['PE','생활 속 스포츠와 표현','헤엄치기, 자전거, 몸으로 표현하기']};
+
+const QT={
+k1:`이야기에서 인물들의 관계를 파악하는 방법으로 알맞은 것은?|인물들이 주고받는 말과 행동을 살펴본다|글자 수를 센다|그림 색깔만 본다|마지막 문장만 읽는다
+이야기의 흐름을 파악할 때 살펴보면 좋은 것은?|일이 일어난 차례와 그 까닭|책의 가격|글쓴이의 나이|쪽수
+글을 읽기 전에 내용을 짐작하는 질문으로 알맞은 것은?|"이 인물에게 어떤 일이 생길까?"|"이 책은 몇 쪽일까?"|"글씨체는 무엇일까?"|"책값은 얼마일까?"
+질문을 만들며 책을 읽으면 좋은 점은?|내용을 더 깊이 이해할 수 있다|책을 빨리 덮을 수 있다|그림만 보면 된다|읽지 않아도 된다
+이야기에서 일이 일어나는 흐름을 이루는 일들을 무엇이라 할까?|사건|배경|제목|쪽수
+인물들의 관계를 한눈에 정리하기 좋은 것은?|인물 관계도|막대그래프|지도|악보`,
+k2:`토의를 할 때 가장 먼저 할 일은?|토의 주제를 확인한다|의견을 결정한다|결과를 발표한다|토의를 마친다
+토의 주제에 알맞은 의견을 마련할 때 생각할 것은?|주제와 관련 있고 실천할 수 있는지|내 마음에만 드는지|가장 길게 말할 수 있는지|친구가 싫어하는지
+여러 의견 중 하나를 정할 때 알맞은 방법은?|의견마다 좋은 점과 문제점을 따져 본다|목소리 큰 사람 의견을 고른다|아무거나 고른다|맨 처음 나온 의견을 고른다
+글쓴이의 의견을 파악해야 하는 까닭은?|글쓴이의 생각을 이해하고 내 생각과 비교하려고|글자 수를 알려고|책을 빨리 읽으려고|그림을 찾으려고
+글쓴이의 의견을 평가할 때 살펴볼 것은?|의견과 까닭이 알맞고 믿을 만한지|글이 긴지|제목이 재미있는지|글씨가 예쁜지
+토의할 때 바른 태도는?|다른 사람의 의견을 존중하며 듣는다|말을 끊는다|자기 의견만 고집한다|딴짓을 한다`,
+k3:`'과일'과 '사과'의 관계로 알맞은 것은?|'과일'이 '사과'를 포함한다|뜻이 반대이다|뜻이 같다|관계가 없다
+'동물'에 포함되지 않는 낱말은?|장미|호랑이|토끼|참새
+'크다'와 '작다'의 관계는?|뜻이 반대인 관계|뜻이 비슷한 관계|포함하는 관계|관계없음
+'기쁘다'와 뜻이 비슷한 낱말은?|즐겁다|슬프다|무섭다|아프다
+관찰한 내용을 사실대로 정리하여 알리는 글은?|보고하는 글|시|편지|일기
+보고하는 글을 쓸 때 주의할 점은?|관찰한 사실을 정확하게 쓴다|상상한 내용을 섞는다|느낌만 쓴다|아무 순서로나 쓴다
+관찰 계획을 세울 때 정할 것이 아닌 것은?|관찰 결과를 미리 정하기|관찰 대상|관찰 방법|관찰 기간`,
+k4:`인터넷에서 자료를 찾을 때 먼저 할 일은?|찾으려는 목적과 검색어를 정한다|아무 사이트나 누른다|광고부터 본다|게임을 켠다
+찾은 자료가 믿을 만한지 확인하는 방법은?|누가 언제 만든 자료인지 살핀다|조회 수만 본다|제목이 자극적인지만 본다|맨 처음 나온 것만 믿는다
+자료를 쓸 때 출처를 밝히는 까닭은?|만든 사람의 권리를 지키고 믿음을 주려고|글을 길게 하려고|숙제를 줄이려고|예쁘게 꾸미려고
+정확하지 않은 정보를 퍼뜨리면 생기는 문제는?|다른 사람이 잘못된 사실을 믿게 된다|아무 문제 없다|정보가 더 정확해진다|칭찬을 받는다
+'오늘 강원도 날씨'를 알고 싶을 때 알맞은 검색어는?|강원도 오늘 날씨|재미있는 것|날씨 좋아?|아무거나
+자료가 믿을 만한지 알아보려면 다른 자료와 비교해 보는 것이 좋을까?|그렇다|아니다|상관없다|절대 안 된다`,
+k5:`'배가 아프다'와 '배를 탄다'의 '배'처럼 뜻이 여러 가지인 낱말을 구분하려면?|앞뒤 문장을 살펴본다|글자 수를 센다|첫 글자만 본다|그림을 그린다
+'눈이 내린다'에서 '눈'의 뜻은?|하늘에서 내리는 얼음 알갱이|보는 몸의 기관|저울의 눈금|식물의 싹
+'다리를 건넌다'에서 '다리'의 뜻은?|물을 건너가게 만든 시설|사람의 몸 일부|책상 다리|안경다리
+'이것, 그것, 저것'처럼 앞에 나온 대상을 대신 가리키는 말은?|가리키는 말|흉내 내는 말|높임말|이어 주는 말
+글의 중심 생각을 파악하는 방법으로 알맞은 것은?|문단의 중심 문장을 모아 본다|가장 짧은 문장을 고른다|제목을 지운다|예시만 읽는다
+주장하는 글의 중심 생각은 무엇일까?|글쓴이가 주장하는 내용|글의 쪽수|인물의 이름|배경 그림
+국어사전으로 여러 뜻을 가진 낱말을 찾으면 알 수 있는 것은?|낱말의 여러 가지 뜻|낱말의 가격|글쓴이 이름|책의 쪽수`,
+k6:`자신 있게 발표하는 방법으로 알맞은 것은?|듣는 사람을 바라보며 또박또박 말한다|바닥만 보며 작게 말한다|아주 빠르게 말한다|중간에 그만둔다
+발표를 듣는 사람의 바른 태도는?|발표자를 바라보며 집중해서 듣는다|옆 친구와 떠든다|엎드린다|딴짓을 한다
+독서 감상문에 들어갈 내용이 아닌 것은?|책 가격 비교|책을 읽게 된 까닭|책의 내용|생각이나 느낌
+독서 감상문의 짜임으로 알맞은 것은?|읽은 동기 → 책 내용 → 생각이나 느낌|느낌 → 가격 → 끝|제목 → 끝|그림 → 쪽수 → 느낌
+독서 감상문에 생각이나 느낌을 쓰는 좋은 방법은?|인상 깊은 장면과 그 까닭을 쓴다|줄거리만 길게 옮긴다|표지 색만 쓴다|아무것도 쓰지 않는다`,
+k7:`'비가 많이 와서 운동장이 젖었다'에서 원인은?|비가 많이 온 것|운동장이 젖은 것|운동장|우산
+'늦잠을 자서 지각했다'에서 결과는?|지각한 것|늦잠을 잔 것|학교|아침밥
+원인과 결과를 이어 줄 때 쓰는 말은?|그래서|그런데|하지만|또는
+'바삭바삭 과자 소리'는 어떤 감각을 살린 표현일까?|청각|시각|후각|촉각
+'말랑말랑한 찰흙'은 어떤 감각을 살린 표현일까?|촉각|청각|미각|후각
+'새콤달콤한 귤'은 어떤 감각을 살린 표현일까?|미각|시각|청각|촉각
+감각적 표현을 쓰면 좋은 점은?|경험을 생생하게 전할 수 있다|글이 짧아진다|맞춤법이 쉬워진다|사실만 남는다`,
+a1:`지도에서 실제 거리를 줄인 정도를 나타낸 것은?|축척|방위표|범례|등고선
+지도에서 기호와 그 뜻을 모아 놓은 것은?|범례|축척|방위표|제목
+방위표가 없을 때 지도의 위쪽은 보통 어느 방향일까?|북쪽|남쪽|동쪽|서쪽
+땅의 높이가 같은 곳을 이은 선은?|등고선|경계선|철도|해안선
+등고선 간격이 좁은 곳의 경사는?|가파르다|완만하다|평평하다|알 수 없다
+동쪽의 반대 방위는?|서쪽|남쪽|북쪽|동쪽
+축척이 1:50,000인 지도에서 1cm는 실제로 몇 m일까?|500m|50m|5000m|5m
+김정호가 만든 조선 시대의 큰 지도는?|대동여지도|천상열차분야지도|훈민정음|팔만대장경`,
+a2:`한 지역의 땅의 넓이를 무엇이라 할까?|면적|인구|기온|강수량
+한 지역에 사는 사람의 수는?|인구|면적|축척|등고선
+비나 눈 등이 일정 기간 내린 양은?|강수량|기온|면적|인구
+기온과 강수량의 변화를 한눈에 비교하기 좋은 자료는?|그래프|기호만|시|사진만
+우리 지역의 지형을 알아볼 때 살펴볼 것은?|산·강·평야·바다 같은 땅의 생김새|인구|가게 이름|버스 시간
+우리 지역의 위치를 설명할 때 쓰면 좋은 것은?|방위와 주변 지역|좋아하는 색|오늘의 기분|친구 이름`,
+a3:`문화유산·자연유산·무형유산을 함께 부르는 말은?|국가유산|공공 기관|지역 축제|교통수단
+다음 중 무형유산은?|판소리|첨성대|불국사|수원 화성
+제주 해녀 문화처럼 사람을 통해 전해 내려오는 국가유산은?|무형유산|자연유산|건축물|공공 기관
+국가유산을 보존해야 하는 까닭은?|조상의 생활 모습과 지혜를 알 수 있어서|돈이 되어서만|모양이 예뻐서만|이유가 없다
+박물관에서 전시를 기획하고 유물을 연구하는 사람은?|큐레이터|소방관|요리사|조종사
+우리 지역의 역사를 직접 찾아가 조사하는 활동은?|답사|투표|광고|경매
+우리 지역의 역사를 보존하는 방법이 아닌 것은?|옛 건물에 낙서한다|기록으로 남긴다|안내판을 만든다|소중히 관람한다`,
+a4:`원하는 것은 많은데 돈이나 자원이 부족해서 생기는 문제는?|선택의 문제|교통 문제|날씨 문제|건강 문제
+합리적 선택을 위해 먼저 할 일은?|선택 기준을 정한다|가장 비싼 것을 산다|친구 것을 따라 산다|광고만 본다
+물건을 고를 때 선택 기준으로 알맞지 않은 것은?|친구가 샀는지만 보기|가격|품질|쓰임새
+환경과 사람을 생각하며 물건을 사는 것은?|착한 소비|낭비|충동구매|독점
+같은 돈으로 더 큰 만족을 얻도록 고르는 것은?|합리적 선택|충동구매|낭비|저축 거부
+손님을 대신해 알맞은 물건을 골라 주는 직업은?|퍼스널 쇼퍼|큐레이터|지도 제작 기술자|소방관`,
+a5:`물건을 만들거나 서비스를 제공하는 활동은?|생산|소비|저축|교류
+필요한 물건이나 서비스를 사서 쓰는 활동은?|소비|생산|교류|저축
+지역 간 교류가 필요한 까닭은?|지역마다 자연환경과 잘 만드는 것이 달라서|모든 지역이 똑같아서|길이 없어서|사람이 없어서
+물건이 생산자에서 소비자에게 가는 과정을 관리하는 직업은?|유통 관리사|큐레이터|퍼스널 쇼퍼|소방관
+다음 중 서비스를 생산하는 활동은?|미용실에서 머리 자르기|논에서 쌀 기르기|바다에서 고기 잡기|공장에서 과자 만들기
+다른 지역 축제에 참여해 그 지역의 문화를 즐기는 것은?|문화 교류|생산|저축|독점`,
+g1:`자석에 붙는 물체는?|철 못|유리컵|나무 블록|플라스틱 자
+자석에서 철이 가장 많이 붙는 부분은?|자석의 극|자석의 가운데|자석의 옆면|모든 곳이 같다
+자석과 철 사이에 작용하는 힘의 특징은?|떨어져 있어도 끌어당긴다|닿아야만 끌어당긴다|밀어내기만 한다|힘이 없다
+자석의 같은 극끼리 가까이 하면?|서로 밀어낸다|서로 끌어당긴다|아무 일도 없다|녹는다
+자석의 다른 극끼리 가까이 하면?|서로 끌어당긴다|서로 밀어낸다|빙빙 돈다|아무 일도 없다
+나침반 바늘의 N극은 어느 쪽을 가리킬까?|북쪽|남쪽|동쪽|서쪽
+나침반 가까이 자석을 가져가면?|나침반 바늘이 움직인다|변화가 없다|바늘이 녹는다|소리가 난다
+생활 속에서 자석을 이용한 물건은?|냉장고 메모꽂이|유리컵|종이컵|나무젓가락`,
+g2:`물의 세 가지 상태는?|얼음·물·수증기|흙·돌·모래|빛·소리·열|구름·비·눈
+물이 얼면 부피는?|늘어난다|줄어든다|그대로다|사라진다
+얼음이 녹아 물이 되면 무게는?|변하지 않는다|늘어난다|줄어든다|0이 된다
+물 표면에서 천천히 수증기가 되는 현상은?|증발|끓음|응결|얼음
+물 표면과 속에서 모두 수증기가 되는 현상은?|끓음|증발|응결|녹음
+차가운 컵 표면에 물방울이 맺히는 현상은?|응결|증발|끓음|녹음
+젖은 빨래가 마르는 까닭은?|물이 증발하기 때문|물이 얼기 때문|응결 때문|햇빛이 물을 먹어서
+물이 끓는 온도는 약 몇 °C일까?|100°C|0°C|50°C|200°C`,
+g3:`흐르는 물이 땅을 깎는 작용은?|침식 작용|퇴적 작용|운반 작용|응결
+흐르는 물이 깎은 흙과 돌을 옮기는 작용은?|운반 작용|침식 작용|퇴적 작용|증발
+흐르는 물이 옮긴 흙을 쌓는 작용은?|퇴적 작용|침식 작용|운반 작용|증발
+강의 하류의 모습으로 알맞은 것은?|강폭이 넓고 경사가 완만하다|강폭이 좁고 경사가 급하다|큰 바위가 많다|물이 흐르지 않는다
+화산 활동으로 생기며 구멍이 많고 색이 어두운 암석은?|현무암|화강암|사암|이암
+알갱이가 커서 맨눈으로 보이고 색이 밝은 암석은?|화강암|현무암|이암|역암
+지진으로 흔들릴 때 실내에서 할 행동은?|탁자 밑으로 들어가 몸을 보호한다|엘리베이터를 탄다|창가로 간다|계단에서 뛴다
+화산 활동이 주는 이로운 점은?|온천과 땅속 열 이용|산불|비행기 결항|농작물 피해`,
+g4:`버섯과 곰팡이는 무엇으로 번식할까?|포자|씨|알|꽃
+버섯과 곰팡이 같은 생물을 무엇이라 할까?|균류|식물|동물|세균
+해캄과 짚신벌레 같은 생물을 무엇이라 할까?|원생생물|균류|세균|식물
+아주 작아 맨눈으로 볼 수 없고 하나의 세포로 된 생물은?|세균|버섯|해캄|곰팡이 핀 빵
+곰팡이가 잘 자라는 환경은?|따뜻하고 축축한 곳|차갑고 건조한 곳|햇빛이 강한 곳|물이 없는 곳
+다양한 생물이 우리에게 주는 이로운 영향은?|된장·김치 같은 발효 음식을 만든다|음식을 상하게 한다|병을 일으킨다|물건을 썩게 한다
+다양한 생물이 주는 해로운 영향은?|음식을 상하게 하거나 병을 일으킨다|빵을 부풀린다|치즈를 만든다|죽은 생물을 분해한다
+짚신벌레를 자세히 관찰할 때 쓰는 도구는?|광학 현미경|망원경|온도계|자석`,
+d1:`정직의 의미로 알맞은 것은?|마음과 말과 행동이 거짓 없이 바르고 곧은 것|남을 이기는 것|돈을 많이 버는 것|말을 많이 하는 것
+정직한 행동은?|실수로 깬 꽃병을 사실대로 말한다|모른 척한다|친구 탓을 한다|몰래 숨긴다
+정직해야 하는 까닭으로 가장 알맞은 것은?|서로 믿을 수 있기 때문이다|혼나지 않으려고만|거짓말이 재미없어서|이유가 없다
+시험에서 친구 답을 몰래 보는 것은?|정직하지 않은 행동|협동|배려|용기
+실수했을 때 바른 태도는?|인정하고 고치려고 노력한다|변명한다|숨긴다|남 탓을 한다
+거짓말이 반복되면 생기는 일은?|사람들의 믿음을 잃는다|친구가 늘어난다|칭찬을 받는다|아무 일 없다`,
+d2:`도덕의 의미로 알맞은 것은?|사람이 마땅히 지켜야 할 바른 도리|운동 경기 규칙만|수학 공식|노래 가사
+관점을 바꾸어 생각한다는 것은?|다른 사람의 입장에서 생각해 보는 것|내 생각만 고집하는 것|아무 생각 안 하는 것|남을 따라 하는 것
+도덕적 행동이 필요한 까닭은?|모두가 함께 행복하게 살기 위해|혼나지 않으려고만|칭찬만 받으려고|이유가 없다
+나의 행동을 돌아보며 반성하는 것은?|성찰|자랑|경쟁|무시
+친구가 다쳤을 때 그 친구의 입장에서 필요한 행동은?|괜찮은지 묻고 보건실에 데려간다|웃는다|모른 척한다|놀린다`,
+d3:`배려의 뜻으로 알맞은 것은?|다른 사람을 돕거나 보살피려고 마음을 쓰는 것|나만 생각하는 것|이기려고만 하는 것|못 본 척하는 것
+친구를 배려하는 행동은?|아픈 친구의 가방을 들어 준다|친구를 놀린다|새치기한다|친구 물건을 숨긴다
+친구 사이에 배려가 필요한 까닭은?|서로 존중하며 즐겁게 지낼 수 있어서|싸우려고|공부를 안 하려고|자랑하려고
+비밀 친구 활동처럼 몰래 친구를 돕는 것은 무엇을 실천하는 것일까?|배려|경쟁|거짓말|욕심
+일상생활에서 배려를 실천하는 모습은?|무거운 짐을 든 어르신께 문을 잡아 드린다|도서관에서 떠든다|쓰레기를 버린다|줄을 밀친다`,
+d4:`생활 속 도덕 문제를 해결하기 위한 첫 단계는?|탐구 질문 만들기|결과 발표하기|최선안 실천하기|소감 쓰기
+토의를 거쳐 여러 해결 방법 중 가장 좋은 것으로 고른 것은?|최선안|탐구 질문|문제 상황|소감문
+역할놀이로 해결 방법을 찾으면 좋은 점은?|다른 사람의 입장을 직접 느껴 볼 수 있다|시간이 줄어든다|말을 안 해도 된다|규칙이 없어진다
+해결 방법을 적용하다 문제점을 찾으면 어떻게 할까?|수정하고 보완한다|포기한다|모른 척한다|남 탓을 한다
+도덕 문제를 토의할 때 바른 태도는?|입장을 바꾸어 생각하며 의견을 나눈다|내 의견만 고집한다|화를 낸다|말을 끊는다`,
+m1:`'에헤라디야'를 장구로 연주할 때 쓴 빠르고 흥겨운 장단은?|자진모리장단|세마치장단|중중모리장단|굿거리장단
+'아리랑'을 장구로 연주할 때 쓴 장단은?|세마치장단|자진모리장단|중중모리장단|굿거리장단
+'매롱이소리'를 부를 때 기본박에 맞춘 장단은?|중중모리장단|세마치장단|자진모리장단|굿거리장단
+셈여림이란?|소리의 세고 여린 정도|소리의 높고 낮음|빠르기|노랫말
+f(포르테)의 뜻은?|세게|여리게|빠르게|느리게
+p(피아노)의 뜻은?|여리게|세게|빠르게|느리게
+'남생아 놀아라'를 부르며 무릎으로 친 장단은?|자진모리장단|세마치장단|굿거리장단|중중모리장단`,
+m2:`'사자 왕의 행진'과 '백조'가 들어 있는 곡은?|동물의 사육제|장난감 교향곡|문 리버|아리랑
+엄지손가락으로 금속 막대를 튕겨 소리 내는 악기는?|칼림바|리코더|장구|단소
+판소리에서 노래하지 않고 말하듯이 이야기하는 부분은?|아니리|발림|추임새|장단
+판소리에서 소리꾼이 이야기에 맞추어 하는 몸짓은?|발림|아니리|추임새|가락
+판소리를 들으며 "얼씨구", "좋다" 하고 흥을 돋우는 말은?|추임새|아니리|발림|가사
+'화초장타령'은 어느 판소리에 나올까?|흥보가|춘향가|심청가|수궁가
+그림 악보를 보며 감상한 곡은?|장난감 교향곡|아리랑|통통통|매롱이소리`,
+m3:`계이름 '미'와 '솔' 중 더 높은 음은?|솔|미|같다|알 수 없다
+두 사람이 서로 다른 가락을 함께 연주하는 것은?|2중주|독주|제창|합창
+말의 리듬을 살려 노래처럼 만들어 부르는 것은?|말 노래|독주|판소리|교향곡
+리코더로 소리를 길게 낼 때 알맞은 방법은?|숨을 고르게 일정하게 불어넣는다|아주 세게 분다|숨을 멈춘다|손가락을 모두 뗀다
+'통통통'은 무엇을 생각하며 부르는 노래일까?|통일|날씨|운동|음식
+몽골 전통 춤을 추며 부른 노래의 단원 주제는?|노래로 전하는 마음|규칙 찾기|지도 읽기|자석의 이용`,
+y1:`생활 속에서 미술이 쓰인 예로 알맞은 것은?|메뉴판 디자인|구구단 외우기|달리기|받아쓰기
+자기 자신의 얼굴을 그린 그림은?|자화상|풍경화|정물화|추상화
+얼굴 표정에서 감정이 잘 드러나는 부분은?|눈썹, 눈, 입의 모양|귀의 크기|머리카락 수|목 길이
+기쁜 표정을 그릴 때 입 모양은?|입꼬리가 올라간다|입꼬리가 내려간다|입을 꽉 다문다|입을 지운다
+교실을 미술로 꾸미면 좋은 점은?|생활 공간이 아름답고 즐거워진다|교실이 좁아진다|공부를 못 한다|아무 변화 없다`,
+y2:`물체 표면을 만지거나 볼 때 느껴지는 느낌은?|질감|양감|명암|원근
+물체의 부피나 덩어리가 느껴지는 느낌은?|양감|질감|색감|선
+여러 재료를 오려 붙여 표현하는 기법은?|콜라주|판화|수묵화|데칼코마니
+거친 질감을 표현하기 좋은 재료는?|사포|비닐|유리|매끄러운 종이
+밝고 어두운 정도로 양감을 나타내는 것은?|명암|질감|구도|콜라주`,
+y3:`생동감 있는 작품의 특징은?|움직임과 표정이 살아 있는 듯하다|모두 멈춰 있다|색이 하나뿐이다|형태가 없다
+비 오는 날의 느낌을 표현하는 방법으로 알맞은 것은?|선, 색, 몸짓으로 빗방울과 분위기를 나타낸다|해만 크게 그린다|아무것도 그리지 않는다|글자만 쓴다
+종이를 접고 꼬고 엮어 쓸모 있는 물건을 만드는 미술은?|종이 공예|수묵화|판화|사진
+작품을 감상할 때 바른 태도는?|작품의 표현과 느낌을 살피며 이야기 나눈다|빨리 지나간다|작품을 만진다|친구 작품을 비웃는다
+작품 속 대상이 되어 보는 활동으로 느낄 수 있는 것은?|작품 속 인물의 마음과 상황|작품의 가격|화가의 주소|액자 무게`,
+p1:`출발 신호에 맞춰 짧은 거리를 가장 빠르게 달리는 것은?|전력 달리기|오래달리기|걷기|줄넘기
+이어달리기에서 다음 주자에게 넘겨주는 것은?|배턴|공|줄|원반
+키와 몸무게처럼 몸의 크기와 생김새를 나타내는 것은?|체격|체력|유연성|순발력
+오래달리기-걷기로 알아보는 체력은?|심폐지구력|유연성|순발력|평형성
+팔굽혀 펴기로 알아보는 체력은?|근력과 근지구력|유연성|순발력|평형성
+윗몸 말아 올리기는 주로 어느 부분의 힘과 관련 있을까?|배 근육|다리 근육|손가락|목`,
+p2:`날아오는 공을 받을 때 바른 방법은?|공을 끝까지 보며 손을 모아 몸 쪽으로 당기며 받는다|눈을 감는다|손을 펴고 가만히 있는다|공을 피한다
+굴러오는 공을 발로 멈추는 기술은?|공 멈추기|공 던지기|공 차기|공 몰기
+공을 발로 계속 툭툭 치며 이동하는 기술은?|공 몰기|공 멈추기|공 던지기|헤딩
+공을 멀리 던질 때 알맞은 자세는?|던지는 팔의 반대쪽 발을 앞으로 내딛는다|두 발을 모은다|눈을 감는다|뒤로 걷는다
+게임할 때 지켜야 할 태도는?|규칙을 지키고 상대를 존중한다|반칙해서라도 이긴다|진 팀을 놀린다|심판에게 화낸다`,
+p3:`물에서 위험할 때 바른 행동은?|당황하지 말고 누워 뜨며 도움을 요청한다|마구 허우적댄다|물을 마신다|숨을 참고 가라앉는다
+자전거를 탈 때 꼭 착용해야 하는 것은?|안전모|슬리퍼|목도리|선글라스만
+엎드린 자세로 팔다리를 움직여 나아가는 것은?|엎드려 헤엄치기|누워 헤엄치기|걷기|잠수만 하기
+몸으로 모양과 움직임, 생각과 느낌을 나타내는 활동은?|표현 활동|경쟁 활동|체력 측정|수영
+친구의 표현 작품을 감상할 때 바른 태도는?|움직임에 담긴 생각과 느낌을 살펴본다|떠든다|따라 하며 방해한다|자리를 뜬다`};
+const QB={};for(const k in QT)QB[k]=QT[k].trim().split('\n').map(l=>{const p=l.split('|');return{q:p[0],a:p[1],w:p.slice(2)}});
+const ENT={
+e1:{w:'fine:좋은(괜찮은),good:좋은,great:아주 좋은,bad:나쁜,morning:아침,afternoon:오후,evening:저녁,night:밤',s:"How are you?=어떻게 지내?|I'm fine, thanks.=잘 지내, 고마워.|Not bad.=나쁘지 않아.|Good morning.=좋은 아침이야.|Good night.=잘 자."},
+e2:{w:'friend:친구,grandma:할머니,grandpa:할아버지,teacher:선생님,uncle:삼촌,kind:친절한,cool:멋진,meet:만나다',s:"This is my friend.=이 아이는 내 친구야.|Nice to meet you.=만나서 반가워.|This is my teacher.=이분은 우리 선생님이셔.|She is kind.=그녀는 친절해."},
+e3:{w:'tired:피곤한,hungry:배고픈,angry:화난,sad:슬픈,thirsty:목마른,happy:행복한,help:돕다,worry:걱정하다',s:"Are you okay?=너 괜찮니?|Yes, I am.=응, 괜찮아.|No, I'm not.=아니, 안 괜찮아.|I'm hungry.=나는 배고파.|Don't worry.=걱정하지 마."},
+e4:{w:'cap:모자,shoe:신발,jacket:재킷,bag:가방,green:초록색,yellow:노란색,red:빨간색,blue:파란색',s:"Is this your bag?=이것은 네 가방이니?|Yes, it is.=응, 맞아.|No, it isn't.=아니, 아니야.|My bag is yellow.=내 가방은 노란색이야."},
+e5:{w:'watch:손목시계,bed:침대,box:상자,chair:의자,desk:책상,in:~ 안에,on:~ 위에,under:~ 아래에',s:"Where is my watch?=내 시계는 어디에 있니?|It's on the bed.=침대 위에 있어.|It's under the desk.=책상 아래에 있어.|I don't know.=나는 몰라."},
+e6:{w:'soccer:축구,baseball:야구,basketball:농구,badminton:배드민턴,ride a bike:자전거를 타다,busy:바쁜,sure:물론,play:(운동 경기를) 하다',s:"Let's play soccer.=축구 하자.|Sounds good.=좋아.|Sorry, I can't.=미안, 못 해.|I'm busy.=나는 바빠."}};
+for(const k in ENT){ENT[k].w=ENT[k].w.split(',').map(x=>x.split(':'));ENT[k].s=ENT[k].s.split('|').map(x=>x.split('='))}
+const recent=[];
+function fresh(list,key){const f=list.filter(x=>!recent.includes(key(x)));const x=pick(f.length?f:list);recent.push(key(x));if(recent.length>120)recent.shift();return x}
+function S4(q,a,c){a=String(a);const o=[a];for(const v of c.map(String))if(!o.includes(v)&&o.length<4&&v[0]!=='-'&&v!=='NaN')o.push(v);let k=2;const fb=['알 수 없다','모두 아니다','정답 없음'],mm=a.match(/^(\d+)([^\d./].*)?$/);while(o.length<4){const v=mm?String(+mm[1]+k)+(mm[2]||''):fb[k%3];if(!o.includes(v))o.push(v);k++;if(k>40)break}return{q,a,opts:shuffle(o)}}
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const ARW=['↑','→','↓','←'];
+const MG={
+S1:(d,T)=>{const t=T??ri(0,3);if(t===0){const ds=[ri(1,9),ri(0,9),ri(0,9),ri(0,9),ri(1,9),ri(0,9),ri(0,9),ri(0,9),ri(0,9)];const pv=['억','천만','백만','십만','만','천','백','십','일'];let i=ri(0,4);while(!ds[i])i=ri(0,4);const v=x=>x===0?`${ds[0]}억`:x===1?`${ds[1]}000만`:x===2?`${ds[2]}00만`:x===3?`${ds[3]}0만`:`${ds[4]}만`;const n=ds.join('').replace(/\B(?=(\d{3})+(?!\d))/g,',');return S4(`${n}에서 ${pv[i]}의 자리 숫자 ${ds[i]}가 나타내는 값은?`,v(i),[0,1,2,3,4].filter(x=>x!==i).map(v).map(s=>s.replace(/^\d/,ds[i])))}
+ if(t===1){const a=ri(11,99),b=ri(10,99);return S4(`10000이 ${a}개, 1이 ${b}개인 수는?`,`${a}00${b}`,[`${a}0${b}`,`${a}000${b}`,`${a}${b}`])}
+ if(t===2){const x=pick([['1억은 1000만이 몇 개인 수일까?','10개',['100개','1000개','1개']],['1000만이 10개이면?','1억',['10억','1000억','100만']],['1조는 1000억이 몇 개인 수일까?','10개',['100개','1000개','1개']],['10만이 10개이면?','100만',['1000만','1억','10만']],['3억 2000만을 숫자로 쓰면 0은 몇 개?','7개',['6개','8개','5개']]]);return S4(x[0],x[1],x[2])}
+ const s=ri(2,7),k=pick([['만',10000],['억',1]]);return S4(`1${k[0]}씩 뛰어 세기: ${s}${k[0]} - ${s+1}${k[0]} - □`,`${s+2}${k[0]}`,[`${s+3}${k[0]}`,`${s+1}${k[0]}`,`${s+10}${k[0]}`])},
+S2:(d,T)=>{const t=T??ri(0,3);if(t===0){const x=ri(30,70),y=ri(30,70),a=180-x-y;return S4(`삼각형의 두 각이 ${x}°, ${y}°일 때 나머지 한 각은?`,a+'°',[(360-x-y)+'°',(a+10)+'°',(a-10)+'°'])}
+ if(t===1){const x=ri(60,110),y=ri(60,110),z=ri(60,100),a=360-x-y-z;return a>10?S4(`사각형의 세 각이 ${x}°, ${y}°, ${z}°일 때 나머지 한 각은?`,a+'°',[(180-(a%180))+'°',(a+10)+'°',(a-10)+'°',(a+20)+'°']):MG.S2(d,1)}
+ if(t===2){const v=ri(1,17)*10;const a=v<90?'예각':v===90?'직각':'둔각';return S4(`${v}°는 어떤 각일까?`,a,['예각','직각','둔각','평각'])}
+ const x=ri(25,95),y=ri(15,80),add=R()<.5;return S4(`${x}° ${add?'+':'−'} ${y}° = ?`,(add?x+y:Math.abs(x-y))+'°',[(add?x+y+10:Math.abs(x-y)+10)+'°',(add?x+y-10:Math.abs(x-y)+5)+'°',(add?Math.abs(x-y):x+y)+'°'])},
+S3:(d,T)=>{const t=T??ri(0,2);if(t===0){const x=ri(120,480),y=ri(2,9)*10,a=x*y;return S4(`${x} × ${y} = ?`,a,[a/10,a+y,a-x,a*10])}
+ if(t===1){const y=ri(12,35),q=ri(3,25),a=q;return S4(`${y*q} ÷ ${y} = ?`,a,[a+1,a-1,a+10,a*2])}
+ const y=ri(12,30),q=ri(3,20),r=ri(1,y-1);return S4(`${y*q+r} ÷ ${y}의 나머지는?`,r,[r+1,q,y,r+y])},
+S4:(d,T)=>{const t=T??ri(0,3),i=ri(0,3);if(t===0){const k=pick([1,2,3]);return S4(`'${ARW[i]}'를 시계 방향으로 ${k*90}° 돌리면?`,ARW[(i+k)%4],ARW.filter((_,j)=>j!==(i+k)%4))}
+ if(t===1)return S4(`'${ARW[i]}'를 왼쪽(또는 오른쪽)으로 뒤집으면?`,i%2?ARW[(i+2)%4]:ARW[i],ARW.filter(x=>x!==(i%2?ARW[(i+2)%4]:ARW[i])));
+ if(t===2)return S4(`'${ARW[i]}'를 위쪽(또는 아래쪽)으로 뒤집으면?`,i%2?ARW[i]:ARW[(i+2)%4],ARW.filter(x=>x!==(i%2?ARW[i]:ARW[(i+2)%4])));
+ const x=pick([['도형을 시계 방향으로 360° 돌리면?','처음 모양과 같다',['위아래가 바뀐다','좌우가 바뀐다','크기가 커진다']],['도형을 밀면 모양은 어떻게 될까?','변하지 않는다',['뒤집힌다','90° 돌아간다','작아진다']],['도형을 오른쪽으로 두 번 뒤집으면?','처음 모양과 같다',['위아래가 바뀐다','왼쪽으로 한 번 뒤집은 것과 같다','180° 돌린 것과 같다']],['시계 방향으로 90° 돌린 것은 시계 반대 방향으로 몇 도 돌린 것과 같을까?','270°',['90°','180°','360°']]]);return S4(x[0],x[1],x[2])},
+S5:(d,T)=>{const it=shuffle(['사과','배','귤','포도','딸기','수박']).slice(0,4),v=it.map(()=>ri(2,12)),u=pick([1,2,5]);const data=it.map((x,i)=>`${x} ${v[i]*u}명`).join(', ');const t=T??ri(0,2);
+ if(t===0){const mx=it[v.indexOf(Math.max(...v))];return new Set(v).size<4?MG.S5(d,0):S4(`막대그래프 자료: ${data}. 가장 많은 학생이 좋아하는 과일은?`,mx,it)}
+ if(t===1){const a=0,b=1;if(v[0]===v[1])return MG.S5(d,1);return S4(`막대그래프 자료: ${data}. ${it[a]}은(는) ${it[b]}보다 몇 명 더 많거나 적을까?`,`${Math.abs(v[a]-v[b])*u}명`,[`${(Math.abs(v[a]-v[b])+1)*u}명`,`${(v[a]+v[b])*u}명`,`${Math.abs(v[a]-v[b])*u+1}명`])}
+ const c=ri(3,9);return S4(`세로 눈금 한 칸이 ${u}명인 막대그래프에서 막대가 ${c}칸이면 몇 명일까?`,`${c*u}명`,[`${c}명`,`${c*u+u}명`,`${c+u}명`])},
+S6:(d,T)=>{const t=T??ri(0,2);if(t===0){const s=ri(1,50),k=ri(3,25);const a=[0,1,2,3].map(i=>s+i*k);return S4(`규칙을 찾아 □에 알맞은 수: ${a.join(', ')}, □`,s+4*k,[s+5*k,s+4*k+1,s+3*k+k*2])}
+ if(t===1){const s=ri(1,6),k=pick([2,3]);const a=[0,1,2,3].map(i=>s*k**i);return S4(`규칙을 찾아 □에 알맞은 수: ${a.join(', ')}, □`,s*k**4,[s*k**4+s,a[3]+a[2],s*k**4-k])}
+ const s=ri(500,900),k=ri(1,9)*10;const a=[0,1,2,3].map(i=>s-i*k);return S4(`규칙을 찾아 □에 알맞은 수: ${a.join(', ')}, □`,s-4*k,[s-5*k,s-4*k+10,s-3*k])}};
+function genQ(u){
+ let q;const key={s1:'S1',s2:'S2',s3:'S3',s4:'S4',s5:'S5',s6:'S6'}[u];
+ if(key)q=MG[key](1);
+ else if(ENT[u]){const T=ENT[u];if(R()<.4){const x=fresh(T.s,x=>x[0]);q=S4(`"${x[0]}"의 뜻은?`,x[1],shuffle(T.s.filter(y=>y!==x)).map(y=>y[1]))}else{const x=fresh(T.w,x=>x[0]),o=shuffle(T.w.filter(y=>y!==x));q=R()<.5?S4(`'${x[0]}'의 뜻은?`,x[1],o.map(y=>y[1])):S4(`'${x[1]}'을(를) 영어로 하면?`,x[0],o.map(y=>y[0]))}}
+ else{const x=fresh(QB[u],x=>x.q);q={q:x.q,a:x.a,opts:shuffle([x.a,...x.w])}}
+ q.u=u;q.s=UN[u][0];return q;
+}
+
+/* ---------- 도트 그림 ---------- */
+function hx(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
+function mix(a,b,t){const A=hx(a),B=hx(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+const SPR={};
+function spr(seed,col,rank=1,evil=0){
+ const ck=seed+col+rank+evil;if(SPR[ck])return SPR[ck];
+ const r=rng(seed),N=Math.round(16+rank*4),G=[...Array(N)].map(()=>Array(N).fill(0));
+ const cx=N/2,cy=N*(.55+r()*.07),rx=N*(.22+r()*.1+rank*.015),ry=N*(.2+r()*.1);
+ const fill=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&x<N&&y>=0&&y<N)G[y][x]=1};
+ for(let y=0;y<N;y++)for(let x=0;x<cx;x++){const dx=(x+.5-cx)/rx,dy=(y+.5-cy)/ry;if(dx*dx+dy*dy<1-r()*.12)G[y][x]=1}
+ let top=cy-ry;if(r()<.65){const hr=rx*(.62+r()*.2),hy=cy-ry*.85;for(let y=0;y<N;y++)for(let x=0;x<cx;x++){const dx=(x+.5-cx)/hr,dy=(y+.5-hy)/(hr*.9);if(dx*dx+dy*dy<1)G[y][x]=1}top=hy-hr*.9}
+ const st=Math.floor(r()*5),ex0=cx-rx*.55,ht=2+Math.round(rank*1.5);
+ if(st===0||evil)for(let k=0;k<ht+1;k++)for(let j=0;j<=k;j++)fill(ex0-1+j*.6-k*.2,top-ht+k);
+ if(st===1&&!evil)for(let y=-1-Math.floor(rank);y<=0;y++)for(let x=-1;x<=1;x++)fill(ex0+x,top-1+y);
+ if(st===2){for(let k=0;k<ht+1;k++)fill(cx-2-k*.4,top-k);fill(cx-2.4-ht*.4,top-ht-1)}
+ if(st===3)for(let k=0;k<3+rank;k++)fill(cx-rx+k*2,cy-ry*.4-k*.5);
+ for(let k=0;k<2;k++){fill(cx-rx*.5,cy+ry-1+k);fill(cx-rx*.5+1,cy+ry-1+k)}
+ if(r()<.6)for(let k=0;k<2+rank;k++){fill(cx-rx-1-k*.6,cy-1+k*.4);fill(cx-rx-k*.6,cy+k*.4)}
+ if(r()<.3||rank>=2)for(let k=0;k<4+rank;k++)for(let j=0;j<=k;j++)fill(cx-rx-2-j,cy-ry*.9+k);
+ for(let y=0;y<N;y++)for(let x=0;x<N/2;x++)G[y][N-1-x]=G[y][x];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(G[y][x]===1){if((y+.5-cy)>ry*.35)G[y][x]=2;const bx=(x+.5-cx)/(rx*.5),by=(y+.5-cy-ry*.25)/(ry*.45);if(bx*bx+by*by<1)G[y][x]=3}
+ const O=G.map(w=>w.slice());
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!G[y][x]&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>(G[y+b]||[])[x+a]>0))O[y][x]=4;
+ let tp=0;const c0=Math.floor(cx)-2;while(tp<N&&!G[tp][c0])tp++;
+ const ey=Math.min(N-4,tp+Math.max(2,Math.round(N*.13))),ex=Math.floor(cx-Math.max(2,rx*.42));
+ const eyeW=evil?7:5;O[ey][ex]=6;O[ey+1][ex]=6;O[ey][ex+1]=eyeW;O[ey+1][ex+1]=6;O[ey][N-1-ex]=6;O[ey+1][N-1-ex]=6;O[ey][N-2-ex]=eyeW;O[ey+1][N-2-ex]=6;
+ if(evil){O[ey-1]&&(O[ey-1][ex+1]=6,O[ey-1][N-2-ex]=6)}
+ if(O[ey+3]){O[ey+3][Math.floor(cx)-1]=6;O[ey+3][Math.floor(cx)]=6;if(evil){O[ey+3][Math.floor(cx)-2]=5;O[ey+3][Math.floor(cx)+1]=5}}
+ const base=evil?mix(col,'#2a1040',.3):col;
+ const pal=[null,base,mix(base,'#1a1030',.38),mix(base,'#ffffff',evil?.25:.55),'#1c1424','#ffffff','#1a1420','#ff4040'];
+ const c=document.createElement('canvas');c.width=c.height=N;const x2=c.getContext('2d');
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(O[y][x]){x2.fillStyle=pal[O[y][x]];x2.fillRect(x,y,1,1)}
+ const o=document.createElement('canvas');o.width=o.height=96;const x3=o.getContext('2d');x3.imageSmoothingEnabled=false;x3.drawImage(c,0,0,96,96);
+ return SPR[ck]=o.toDataURL();
+}
+
+
+/* ---------- 배움몬 카드 89종 (모두 다른 카드) ----------
+ id | 문제 출처 | 이름 | 배움몬 | 배움 한 줄 | 희귀도 c 일반 r 희귀 e 영웅 L 전설 | 효과 */
+const CARD_SRC=`k1a|k1:0,5,4|인물 관계도|관계쥐|인물의 말과 행동을 살피면 인물 사이의 관계가 보여요.|c|atk:9
+k1b|k1:1,2,3|질문하며 읽기|물음표새|질문을 만들며 읽으면 내용을 짐작하고 깊이 이해해요.|r|act:6
+k2a|k2:0,1,2,5|토의의 힘|의사봉|토의는 주제 확인→의견 마련→의견 결정, 서로 존중하며!|c|all:5
+k2b|k2:3,4|의견 비교 광선|비교부엉|글쓴이의 의견과 까닭을 찾아 내 생각과 비교해요.|r|expose:7
+k3a|k3:0,1,2,3|낱말 사슬|사전새|낱말은 포함·비슷한·반대 관계로 이어져요.|c|multi:3x3
+k3b|k3:4,5,6|관찰 보고서|돋보기쥐|보고하는 글은 관찰한 사실을 정확하게 정리해요.|c|atk:10
+k4a|k4:0,4|검색어 화살|클릭이|목적에 맞는 검색어를 정하면 자료를 빨리 찾아요.|c|atk:8
+k4b|k4:1,2,3,5|진짜 정보 판별|팩트체커|누가·언제 만든 자료인지, 출처를 꼭 확인해요.|e|exec:14
+k5a|k5:0,1,2,6|여러 뜻 낱말 폭탄|다의쥐|뜻이 여러 가지인 낱말은 앞뒤 문장을 보고 뜻을 골라요.|r|all:8
+k5b|k5:3,4,5|중심 생각 일격|핵심쥐|문단의 중심 문장을 모으면 글의 중심 생각이 보여요.|e|atk:20
+k6a|k6:0,1|당당한 발표|또랑이|듣는 사람을 바라보며 또박또박 말해요.|c|heal:9
+k6b|k6:2,3,4|독서 감상 오로라|책벌레룡|읽게 된 까닭 → 책 내용 → 생각과 느낌 순서로 써요.|r|drain:10
+k7a|k7:0,1,2|원인 결과 도미노|도미노곰|원인은 일이 일어난 까닭, 결과는 그래서 생긴 일이에요.|r|multi:4x4
+k7b|k7:3,4,5,6|감각 시 폭풍|시앗|보고·듣고·맛보고·만지는 느낌을 살려 생생하게 표현해요.|L|all:18
+s1a|S1:0|자릿값 레이저|억셈냥|큰 수는 자리마다 숫자가 나타내는 값이 달라요.|c|atk:10
+s1b|S1:1,2|만억조 폭격|조셈냥|1000만이 10개면 1억, 1000억이 10개면 1조!|e|multi:5x5
+s1c|S1:3|뛰어 세기 점프|뛰뛰냥|1만씩, 1억씩 일정하게 커지도록 뛰어 세요.|c|multi:3x3
+s2a|S2:2|예각 둔각 베기|각돌이|직각(90°)보다 작으면 예각, 크면 둔각이에요.|c|atk:9
+s2b|S2:3|각도 합체|각도기사|각도의 합과 차는 자연수처럼 더하고 빼요.|r|atk:14
+s2c|S2:0,1|180·360 결계|직각대장|삼각형 세 각의 합은 180°, 사각형 네 각의 합은 360°.|e|freeze:12
+s3a|S3:0|곱셈 연타|곱하리|(세 자리 수)×(몇십)은 곱한 뒤 0을 붙여요.|r|multi:4x4
+s3b|S3:1|몫 가르기|몫가르리|나눗셈은 똑같이 나누어 몫을 구하는 거예요.|c|atk:10
+s3c|S3:2|나머지 찌르기|나머지쥐|나머지는 항상 나누는 수보다 작아요.|r|exec:10
+s4a|S4:0|빙글 돌리기|빙글롱|시계 방향으로 90°씩 돌리면 모양이 돌아가요.|c|atk:9
+s4b|S4:1,2|뒤집기 거울|미끄롱|왼쪽↔오른쪽, 위↔아래로 뒤집으면 방향이 바뀌어요.|r|freeze:6
+s4c|S4:3|밀기 돌진|밀기곰|밀면 모양은 그대로, 위치만 바뀌어요.|c|act:5
+s5a|S5:0,1|막대 솟구치기|막대곰|막대가 길수록 양이 많아요. 막대로 한눈에 비교해요.|c|all:5
+s5b|S5:2|눈금 읽기|그래프곰|막대그래프는 눈금 한 칸의 크기부터 확인해요.|r|expose:7
+s6a|S6:0,2|규칙 연쇄|규칙새|수가 일정하게 커지거나 작아지는 규칙을 찾아요.|c|multi:3x3
+s6b|S6:1|곱셈 규칙 폭발|패턴매|앞의 수에 같은 수를 곱하는 규칙도 있어요.|L|exec:25
+a1a|a1:1,2,5,7|방위표 나침반|지도토리|방위표는 동서남북을, 범례는 기호의 뜻을 알려 줘요.|c|atk:9
+a1b|a1:0,3,4,6|등고선 산사태|등고토리|등고선 간격이 좁으면 가파르고, 축척은 줄인 정도예요.|r|all:8
+a2a|a2:0,1,5|우리 지역 지도|마을토끼|면적은 땅의 넓이, 인구는 사는 사람의 수예요.|c|heal:9
+a2b|a2:2,3,4|강수량 폭우|날씨토끼|기온과 강수량은 그래프로 비교하면 쉬워요.|r|multi:4x4
+a3a|a3:0,1,2,3|국가유산의 빛|유산거북|문화유산·자연유산·무형유산을 함께 국가유산이라 해요.|L|drain:20
+a3b|a3:4,5,6|역사 답사|큐레이터|답사와 박물관 견학으로 지역의 역사를 조사해요.|c|atk:10
+a4a|a4:0,4,5|합리적 선택|저금돼지|돈과 자원이 부족하니 기준을 세워 선택해요.|r|act:7
+a4b|a4:1,2,3|착한 소비 회오리|착한돼지|가격·품질·환경을 따져 착하게 소비해요.|e|all:12
+a5a|a5:0,1,4|생산과 소비|공장곰|만드는 것은 생산, 사서 쓰는 것은 소비예요.|c|multi:3x3
+a5b|a5:2,3,5|지역 교류 마차|교류마차|지역마다 잘 만드는 것이 달라서 서로 교류해요.|r|heal:14
+g1a|g1:1,3,4|N극 S극 펀치|자석충|같은 극은 밀어내고, 다른 극은 끌어당겨요.|c|atk:10
+g1b|g1:0,2,7|자석 끌어당기기|쇠붙이벌레|철로 된 물체는 떨어져 있어도 자석에 끌려와요.|r|expose:7
+g1c|g1:5,6|나침반 회오리|나침충|나침반 바늘의 N극은 북쪽을 가리켜요.|c|act:5
+g2a|g2:0,1,2|얼음 감옥|얼음성령|물이 얼면 부피는 늘고 무게는 그대로예요.|e|freeze:12
+g2b|g2:3,4,7|끓는 물 폭발|수증기령|물은 약 100°C에서 끓고, 증발은 표면에서 천천히!|r|all:8
+g2c|g2:5,6|응결 물방울|물방울이|차가운 컵에 맺힌 물방울은 공기 속 수증기가 응결한 거예요.|c|multi:3x3
+g3a|g3:0,1,2,3|침식 운반 퇴적|흐름도롱|흐르는 물은 깎고(침식) 옮기고(운반) 쌓아요(퇴적).|r|multi:4x4
+g3b|g3:4,5,6,7|화산 대분출|마그마돌|현무암은 구멍이 많고 어둡고, 화강암은 알갱이가 커요.|L|all:18
+g4a|g4:0,1,4|포자 구름|포자롱|버섯과 곰팡이는 균류, 포자로 번식해요.|c|psn:3+atk:3
+g4b|g4:2,3,7|짚신벌레 돌격|짚신이|해캄·짚신벌레는 원생생물, 현미경으로 관찰해요.|r|psn:5+atk:5
+g4c|g4:5,6|발효의 힘|발효곰|생물은 발효 음식을 만들기도, 음식을 상하게도 해요.|e|heal:20
+e1a|e1:w|Good morning 빔|하이펭|morning, afternoon, evening, night — 때에 맞는 인사!|c|atk:9
+e1b|e1:s|How are you?|헬로펭|How are you? — I'm fine, thanks.|c|heal:9
+e2a|e2:w|프렌드 소환|프렌드냥|friend, teacher, grandma, grandpa, uncle|c|multi:3x3
+e2b|e2:s|Nice to meet you|만남냥|This is my friend. — Nice to meet you.|r|act:7
+e3a|e3:w|감정 폭발|기분곰|happy, sad, angry, tired, hungry, thirsty|r|all:8
+e3b|e3:s|Are you okay?|오케이곰|Are you okay? — Yes, I am. / No, I'm not.|c|atk:10
+e4a|e4:w|컬러 스플래시|컬러백|cap, shoe, jacket, bag / red, blue, green, yellow|c|all:5
+e4b|e4:s|Is this your bag?|주인여우|Is this your bag? — Yes, it is. / No, it isn't.|r|expose:7
+e5a|e5:w|위치 저격|시계여우|in(안에), on(위에), under(아래에)|r|exec:10
+e5b|e5:s|Where is my watch?|어디쥐|Where is my watch? — It's on the bed.|c|atk:9
+e6a|e6:w|스포츠 러시|사커토끼|soccer, baseball, basketball, badminton|e|multi:5x5
+e6b|e6:s|Let's play!|놀자토끼|Let's play soccer. — Sounds good. / Sorry, I can't.|L|boost:2
+d1a|d1:0,2,5|정직의 빛|정직곰|정직은 마음·말·행동이 거짓 없이 바르고 곧은 것이에요.|r|atk:14
+d1b|d1:1,3,4|솔직한 고백|솔직이|실수는 솔직하게 인정하고 고치려고 노력해요.|c|heal:9
+d2a|d2:0,2,3|성찰의 거울|성찰거북|나의 행동을 되돌아보고 반성하는 것이 성찰이에요.|e|boost:1
+d2b|d2:1,4|관점 바꾸기|거울새|다른 사람의 입장에서 생각해 보아요.|c|atk:9
+d3a|d3:0,2|배려의 마음|배려냥|배려는 다른 사람을 돕고 보살피려는 마음이에요.|r|heal:14
+d3b|d3:1,3,4|비밀 친구 작전|우정냥|비밀 친구처럼 몰래 친구를 도와요.|c|multi:3x3
+d4a|d4:0,1|탐구 질문|탐구부엉|도덕 문제는 탐구 질문을 만들고 토의로 최선안을 찾아요.|r|act:7
+d4b|d4:2,3,4|최선안 심판|정의매|역할놀이로 입장을 바꿔 보고 해결 방법을 다듬어요.|L|exec:22
+m1a|m1:0,1,2,6|덩더쿵 장단|장구리|자진모리는 빠르고 흥겹게, 아리랑은 세마치, 매롱이소리는 중중모리!|r|multi:4x4
+m1b|m1:3,4,5|포르테 파동|셈여림새|f는 세게, p는 여리게 — 셈여림이에요.|c|all:5
+m2a|m2:2,3,4,5|판소리 한마당|고수|판소리: 아니리(말), 발림(몸짓), 추임새(얼씨구)!|e|all:12
+m2b|m2:0,1,6|사자 왕의 행진|사육제사자|동물의 사육제, 칼림바, 장난감 교향곡을 감상해요.|r|atk:14
+m3a|m3:0,2|미솔 가락|미솔새|솔은 미보다 높은 음. 두 음으로 가락을 만들어요.|c|atk:9
+m3b|m3:1,3,4,5|리코더 2중주|쌍둥피리|서로 다른 두 가락을 함께 연주하면 2중주예요.|r|drain:10
+y1a|y1:0,4|생활 속 미술|디자인냥|메뉴판, 교실 꾸미기처럼 생활에 미술을 더해요.|c|heal:9
+y1b|y1:1,2,3|표정 그리기|붓새|눈썹·눈·입 모양으로 감정을 표현해요.|r|freeze:6
+y2a|y2:0,2,3|콜라주 폭풍|조각이|여러 재료를 오려 붙여(콜라주) 질감을 살려요.|e|all:12
+y2b|y2:1,4|양감 펀치|양감골렘|명암을 넣으면 덩어리 느낌(양감)이 살아나요.|c|atk:10
+y3a|y3:0,1|빗방울 소나기|빗방울이|선·색·몸짓으로 비 오는 날의 느낌을 표현해요.|r|multi:4x4
+y3b|y3:2,3,4|종이 공예 변신|종이학|종이를 접고 꼬고 엮어 쓸모 있는 물건을 만들어요.|c|act:5
+p1a|p1:0,1|전력 질주|달리토끼|이어달리기는 배턴을 정확하게 주고받아요.|c|atk:10
+p1b|p1:2,3,4,5|체력 폭발|체력왕|근력·심폐지구력·유연성을 길러 건강 체력을 키워요.|e|atk:20
+p2a|p2:0,3|강속구|투수곰|던지는 팔의 반대쪽 발을 앞으로 내디디며 던져요.|r|exec:10
+p2b|p2:1,2,4|드리블 슛|드리블펭|공을 멈추고, 몰고, 규칙을 지켜 경기해요.|c|multi:3x3
+p3a|p3:0,1,2|생존 수영|수영수달|물에서 위험하면 누워 뜨고 도움을 요청해요.|r|heal:14
+p3b|p3:3,4|몸짓 표현|표현토끼|몸으로 모양·움직임·느낌을 표현해요.|c|all:5`;
+const CARD={},CARDS=[];
+for(const line of CARD_SRC.split('\n')){const[id,src,n,mon,learn,r,fx]=line.split('|');const[u,sel]=src.split(':');
+ const isM=/^S\d/.test(u),unit=isM?('s'+u[1]):u;
+ const c={id,src:u,sel,unit,s:UN[unit][0],n,mon,learn,r,fx:fx.split('+').map(x=>{const[k,v]=x.split(':');return{k,v}})};CARD[id]=c;CARDS.push(c)}
+const RAR={c:{n:'일반',f:'#a7a2b8',bg:'#fbf9ff',p:40},r:{n:'희귀',f:'#2f86ff',bg:'#eef5ff',p:70},e:{n:'영웅',f:'#9b4dff',bg:'#f6efff',p:110},L:{n:'전설',f:'#e8a400',bg:'#fff8df',p:170}};
+function genCardQ(c){
+ let q;
+ if(/^S\d/.test(c.src)){const ts=c.sel.split(',').map(Number);q=MG[c.src](1,pick(ts))}
+ else if(ENT[c.src]){const T=ENT[c.src];if(c.sel==='s'){const x=fresh(T.s,x=>x[0]);q=S4(`"${x[0]}"의 뜻은?`,x[1],shuffle(T.s.filter(y=>y!==x)).map(y=>y[1]))}else{const x=fresh(T.w,x=>x[0]),o=shuffle(T.w.filter(y=>y!==x));q=R()<.5?S4(`'${x[0]}'의 뜻은?`,x[1],o.map(y=>y[1])):S4(`'${x[1]}'을(를) 영어로 하면?`,x[0],o.map(y=>y[0]))}}
+ else{const list=c.sel.split(',').map(i=>QB[c.src][+i]).filter(Boolean),x=fresh(list,x=>x.q);q={q:x.q,a:x.a,opts:shuffle([x.a,...x.w])}}
+ q.u=c.unit;q.s=c.s;return q;
+}
+
+/* ---------- 망각 몬스터 ---------- */
+// 행동: a 공격, h 횟수, heal 회복, charge 힘 모으기(다음 행동이 강공), sleep 졸음(내 행동 1번)
+const MON={
+slime:{n:'헷갈림 슬라임',hp:26,col:'#7a8cff',p:[{a:6},{a:6},{heal:6}]},
+bat:{n:'오답 박쥐',hp:16,col:'#9a6bd8',p:[{a:3,h:2},{a:5}]},
+goblin:{n:'낙서 도깨비',hp:30,col:'#e06b3a',p:[{a:7},{charge:1},{a:14,big:1}]},
+cloud:{n:'졸음 구름',hp:32,col:'#8aa4c8',p:[{a:5},{sleep:1,a:3},{a:6}]},
+turtle:{n:'미루기 거북',hp:40,col:'#5e9c5a',p:[{a:8},{heal:8},{a:9}]},
+calc:{n:'엉터리 계산기',hp:30,col:'#c9a24a',p:[{a:3,h:3},{a:6}]},
+wolf:{n:'대충대충 늑대',hp:34,col:'#8a8a9a',p:[{a:8},{a:9},{charge:1},{a:16,big:1}]},
+golem:{n:'시험불안 골렘',hp:84,col:'#a05a4a',elite:1,p:[{a:11},{charge:1},{a:24,big:1},{a:9}]},
+phone:{n:'스마트폰 괴물',hp:72,col:'#4a6ad8',elite:1,p:[{sleep:1,a:6},{a:5,h:3},{a:13}]},
+dragon:{n:'미루기 드래곤',hp:92,col:'#3a9a7a',elite:1,p:[{a:10},{heal:14},{charge:1},{a:26,big:1}]},
+king:{n:'망각의 왕',hp:190,col:'#6a2a9a',boss:1,p:[{a:6,h:3},{sleep:1,a:8},{charge:1},{a:30,big:1},{heal:20},{a:14}]}};
+const ENC={easy:[['slime'],['bat','bat'],['goblin']],mid:[['cloud'],['turtle'],['calc'],['wolf'],['slime','bat'],['goblin','bat']],hard:[['wolf','bat'],['turtle','calc'],['cloud','goblin'],['slime','slime','bat']],elite:[['golem'],['phone'],['dragon']],boss:[['king']]};
+const SKINS=[{n:'불꽃 배움이',c:'#ff6b4a',seed:1201},{n:'바다 배움이',c:'#3a9bff',seed:3307},{n:'새싹 배움이',c:'#3cc46a',seed:5519},{n:'별빛 배움이',c:'#b46bff',seed:7741}];
+
+/* ---------- 상태 ---------- */
+let G=null,B=null,busy=false,keyH=null;
+const KEY='bm-cards2-run',CKEY='bm-cards2-col';
+let COL={};try{COL=JSON.parse(localStorage.getItem(CKEY)||'{}')}catch(e){}
+const saveCol=()=>{try{localStorage.setItem(CKEY,JSON.stringify(COL))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}};
+const wipe=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
+const scr=$('#scr'),modal=$('#modal');
+document.addEventListener('keydown',e=>{if(keyH&&keyH(e.key))e.preventDefault()});
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1900)}
+async function banner(t,cls,ms=900){const b=$('#banner');b.innerHTML=`<div class="${cls}">${t}</div>`;b.classList.add('on');await sleep(ms);b.classList.remove('on')}
+function openModal(h){modal.innerHTML=h;modal.classList.add('on')}
+function closeModal(){modal.classList.remove('on');modal.innerHTML='';keyH=null;if(B&&!busy)bind()}
+function own(id){if(!COL[id]){COL[id]=1;saveCol()}}
+const owned=()=>new Set(G.deck.map(c=>c.id));
+
+/* ---------- 카드 그림 ---------- */
+const MUL=lv=>1+.35*lv;
+function fxParts(c,lv){
+ const m=MUL(lv||0),v=x=>Math.round(+x*m);
+ return CARD[c.id||c].fx.map(({k,v:x})=>{
+  if(k==='atk')return`공격 ${v(x)}`;
+  if(k==='all')return`모든 적 공격 ${v(x)}`;
+  if(k==='multi'){const[a,b]=x.split('x');return`${v(a)} × ${b}번 공격`}
+  if(k==='heal')return`체력 ${v(x)} 회복`;
+  if(k==='psn')return`지침 ${v(x)}<small>3턴 동안 매 턴 피해</small>`;
+  if(k==='drain')return`공격 ${v(x)}<small>준 피해의 절반만큼 회복</small>`;
+  if(k==='freeze')return`공격 ${v(x)}<small>얼리기: 적이 1턴 쉼</small>`;
+  if(k==='expose')return`공격 ${v(x)}<small>약점 노출: 2턴 동안 피해 1.5배</small>`;
+  if(k==='act')return`공격 ${v(x)}<small>행동 +1 (카드 한 장 더)</small>`;
+  if(k==='exec')return`공격 ${v(x)}<small>적 체력이 절반 이하면 2배</small>`;
+  if(k==='boost')return x==='2'?`다음 카드 위력 2배<small>+ 행동 +1</small>`:`다음 카드 위력 2배`;
+ }).join('<br>');
+}
+const artOf=c=>spr(c.id.charCodeAt(0)*131+c.id.charCodeAt(1)*17+c.id.charCodeAt(2)*7,SB[c.s].c,{c:1,r:1.4,e:1.8,L:2.2}[c.r]);
+function cardHTML(o,i,opt={}){
+ const c=CARD[o.id],R_=RAR[c.r],s=SB[c.s];
+ return`<div class="card ${c.r}${opt.off?' off':''}" style="--rf:${R_.f};--rb:${R_.bg};--sc:${s.c}" data-i="${i}"><div class="sb">${s.n}<span style="opacity:.85">${esc(UN[c.unit][1].replace(/^\d+\. /,''))}</span></div>${o.lv?`<div class="lv">${'★'.repeat(o.lv)}</div>`:''}${opt.wk?'<div class="wk">약점 2배!</div>':''}<div class="nm">${esc(c.n)}</div><div class="art"><img src="${artOf(c)}" alt=""><span class="mon">${esc(c.mon)}</span></div><div class="fx">${fxParts(o,o.lv)}</div><div class="ln">${esc(c.learn)}</div><div class="rr">${R_.n}</div></div>`;
+}
+function hidden(c,i){const R_=RAR[c.r],s=SB[c.s];return`<div class="card ${c.r}" style="--rf:${R_.f};--rb:#ece9f3;--sc:${s.c};opacity:.55" data-i="${i}"><div class="sb">${s.n}</div><div class="nm">???</div><div class="art" style="filter:brightness(0)"><img src="${artOf(c)}" alt=""></div><div class="fx" style="color:#888">아직 못 모은 카드</div><div class="ln">${esc(UN[c.unit][1])}</div><div class="rr">${R_.n}</div></div>`}
+
+/* ---------- 상단 ---------- */
+function top(){
+ const t=$('#top');const cnt=Object.keys(COL).length;
+ if(!G){t.innerHTML=`<div class="st" style="font-size:19px;color:var(--acc)">배움몬 카드 원정대</div><div class="sp"></div><button class="tb" id="colB">카드 도감 ${cnt}/${CARDS.length}</button>`;$('#colB').onclick=showCol;return}
+ t.innerHTML=`<div class="st"><i style="background:var(--hp)">♥</i>${G.hp}/${G.max}</div><div class="st"><i style="background:#c99400">G</i>${G.gold}</div><div class="st" style="color:#c9c2ea">${G.floor}층 / 12</div><div class="sp"></div><button class="tb" id="deckB">내 카드 ${G.deck.length}장</button><button class="tb" id="colB">도감 ${cnt}/${CARDS.length}</button><button class="tb" id="noteB">학습기록</button>`;
+ $('#deckB').onclick=()=>viewCards(G.deck,'내 카드');$('#colB').onclick=showCol;$('#noteB').onclick=showStats;
+}
+function viewCards(list,title){openModal(`<div class="sheet" style="background:#2a2156;color:#fff"><h3><span>${title} (${list.length}장)</span><button class="x" id="mx">닫기</button></h3><div class="cardrow">${list.map((c,i)=>cardHTML(c,i)).join('')}</div></div>`);$('#mx').onclick=closeModal;keyH=k=>{if(k==='Escape'){closeModal();return true}}}
+function showCol(){
+ let f='ALL';const draw=()=>{const list=CARDS.filter(c=>f==='ALL'||c.s===f),have=list.filter(c=>COL[c.id]).length;
+  openModal(`<div class="sheet" style="background:#2a2156;color:#fff"><h3><span>카드 도감 ${Object.keys(COL).length} / ${CARDS.length}</span><button class="x" id="mx">닫기</button></h3><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${['ALL',...Object.keys(SB).filter(k=>k!=='BA')].map(k=>`<button class="x" data-f="${k}" style="${f===k?'background:var(--acc)':''}">${k==='ALL'?'전체':SB[k].n}</button>`).join('')}</div><div class="legend" style="margin-bottom:12px">${Object.values(RAR).map(r=>`<span><i style="border-color:${r.f}"></i>${r.n} ${CARDS.filter(c=>RAR[c.r]===r&&COL[c.id]).length}/${CARDS.filter(c=>RAR[c.r]===r).length}</span>`).join('')}<span>· 이 과목 ${have}/${list.length}</span></div><div class="cardrow mini">${list.map((c,i)=>COL[c.id]?cardHTML({id:c.id},i):hidden(c,i)).join('')}</div></div>`);
+  $('#mx').onclick=closeModal;modal.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{f=b.dataset.f;draw()})};draw();
+}
+function showStats(){
+ const s=G?G.stats:{q:0,c:0,by:{}},w=G?G.wrong:[],pc=(c,q)=>q?Math.round(c/q*100):0;
+ const rows=Object.keys(SB).filter(k=>k!=='BA').map(k=>{const b=s.by[k]||{q:0,c:0};return`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #d8d2e8">${tag(k)}<span>${b.c}/${b.q}문제 · ${pc(b.c,b.q)}%</span></div>`}).join('');
+ openModal(`<div class="sheet"><h3><span>학습기록 · ${s.c}/${s.q}문제 (${pc(s.c,s.q)}%)</span><button class="x" id="mx">닫기</button></h3><div style="display:grid;grid-template-columns:1fr 1.5fr;gap:22px"><div>${rows}</div><div><b style="font-weight:400">오답노트</b>${w.length?w.slice(0,40).map(x=>`<div style="font-size:15px;line-height:1.5;padding:8px 0;border-bottom:1px dashed #d8d2e8;word-break:keep-all">${tag(x.s)} <small style="color:#6b6680">${esc(UN[x.u][1])}</small><br>${esc(x.q)}<br>정답 <b style="font-weight:400;color:#2b9a46">${esc(x.a)}</b> · 고른 답 <s style="color:#c33">${esc(x.c)}</s></div>`).join(''):'<p style="color:#6b6680">아직 틀린 문제가 없어요!</p>'}</div></div></div>`);
+ $('#mx').onclick=closeModal;
+}
+
+/* ---------- 문제 ---------- */
+function quiz(card,title,sub){return new Promise(res=>{
+ const q=genCardQ(CARD[card.id]),t0=performance.now();let lock=false;window._ans=q.a;
+ openModal(`<div class="sheet"><div class="qwrap"><div>${cardHTML(card,0)}</div><div><div class="qhd">${esc(title)} ${tag(q.s)}</div><div class="tm"><i></i></div><div class="qq">${esc(q.q)}</div><div class="ops">${q.opts.map((o,i)=>`<button data-i="${i}"><em>${i+1}</em>${esc(o)}</button>`).join('')}</div><p class="qn">${esc(sub)} · 4초 안에 맞히면 번개 정답(위력 1.2배)!</p><div id="res"></div></div></div></div>`);
+ const bs=[...modal.querySelectorAll('.ops button')];
+ const ans=i=>{if(lock)return;lock=true;const ok=q.opts[i]===q.a,ms=performance.now()-t0;
+  bs.forEach((b,j)=>{if(q.opts[j]===q.a)b.classList.add('ok');else if(j===i)b.classList.add('no')});
+  $('#res').innerHTML=ok?`<div class="res ok">정답! ${ms<4000?'번개 정답! ':''}카드가 발동해요.</div>`:`<div class="res no">아쉬워요! 정답은 "${esc(q.a)}". 카드가 발동하지 않아요.</div>`;
+  G.stats.q++;const by=G.stats.by[q.s]||(G.stats.by[q.s]={q:0,c:0});by.q++;if(ok){G.stats.c++;by.c++}else{G.wrong.unshift({s:q.s,u:q.u,q:q.q,a:q.a,c:q.opts[i]});G.wrong=G.wrong.slice(0,150)}
+  setTimeout(()=>{closeModal();res({ok,ms})},ok?900:2300)};
+ bs.forEach((b,i)=>b.onclick=()=>ans(i));
+ keyH=k=>{const n=+k;if(n>=1&&n<=4){ans(n-1);return true}};
+})}
+
+/* ---------- 시작 ---------- */
+function title(){
+ G=null;B=null;top();const sv=load();
+ const show=['k7b','g3b','s1b','a3a','e6b'];
+ scr.innerHTML=`<div class="title"><div><h1>배움몬<br>카드 원정대<small>4학년 1학기 아홉 과목 학습 카드 배틀</small></h1><p>망각 몬스터가 배움을 지우려 해요! 배움몬 카드를 모아 마법을 쏘아 보자. 카드를 낼 때마다 <b style="color:var(--acc)">그 카드의 문제</b>가 나오고, <b style="color:#7ee09a">맞히면 발동</b>, <b style="color:#ff8a8a">틀리면 실패</b>! 몬스터의 <b style="color:var(--acc)">약점 과목</b> 카드는 피해가 2배예요.</p><div style="display:flex;gap:12px;flex-wrap:wrap"><button class="big" id="nb">새 원정 시작</button>${sv?`<button class="big s" id="cb">이어하기 (${sv.floor}층)</button>`:''}<button class="big s" id="colB2">카드 도감</button></div><div class="legend" style="justify-content:flex-start;margin-top:18px">${Object.values(RAR).map(r=>`<span><i style="border-color:${r.f}"></i>${r.n}</span>`).join('')}</div></div><div class="fan">${show.map((id,i)=>`<div style="position:absolute;left:50%;top:30px;transform:translateX(-50%) translateX(${(i-2)*78}px) rotate(${(i-2)*7}deg) translateY(${Math.abs(i-2)*16}px)">${cardHTML({id},i)}</div>`).join('')}</div></div>`;
+ $('#nb').onclick=skinSel;if(sv)$('#cb').onclick=()=>{G=sv;doors()};$('#colB2').onclick=showCol;
+}
+function skinSel(){
+ scr.innerHTML=`<div class="center"><h2>나의 배움이 모습을 골라요</h2><p>배움이는 모두 똑같은 능력을 가졌어요. 마음에 드는 모습을 골라요!</p><div class="opts">${SKINS.map((s,i)=>`<button class="skin" data-i="${i}"><img src="${spr(s.seed,s.c,2)}" alt=""><b style="font-weight:400;font-size:18px">${s.n}</b></button>`).join('')}</div></div>`;
+ scr.querySelectorAll('.skin').forEach(b=>b.onclick=()=>newRun(+b.dataset.i));
+}
+function newRun(skin){
+ G={skin,hp:70,max:70,gold:60,floor:0,deck:[],stats:{q:0,c:0,by:{}},wrong:[],kills:0};
+ const subs=shuffle(Object.keys(SB).filter(k=>k!=='BA')).slice(0,6);
+ for(const s of subs){const c=pick(CARDS.filter(x=>x.s===s&&x.r==='c'));G.deck.push({id:c.id,lv:0});own(c.id)}
+ const r=pick(CARDS.filter(x=>x.r==='r'));G.deck.push({id:r.id,lv:0});own(r.id);
+ save();top();
+ scr.innerHTML=`<div class="center"><h2>시작 카드 7장</h2><p>무작위로 고른 서로 다른 배움몬 카드예요. 원정을 하며 카드를 더 모아요!</p><div class="cardrow mini">${G.deck.map((c,i)=>cardHTML(c,i)).join('')}</div><button class="big" id="go">원정 출발!</button></div>`;
+ $('#go').onclick=doors;
+}
+
+/* ---------- 문 고르기 ---------- */
+const DT={fight:{n:'전투',k:'싸',c:'#5a6ad8',d:'망각 몬스터와 싸워요. 이기면 골드와 새 카드!'},elite:{n:'강한 몬스터',k:'강',c:'#d8453a',d:'아주 센 몬스터. 이기면 희귀한 카드를 받아요.'},shop:{n:'카드 상점',k:'상',c:'#c99400',d:'골드로 배움몬 카드를 사요.'},rest:{n:'쉼터',k:'쉼',c:'#2f9e4d',d:'체력을 회복하거나 카드를 강화해요.'},chest:{n:'보물 상자',k:'보',c:'#d88a1a',d:'카드 1장과 골드가 들어 있어요.'},boss:{n:'망각의 왕',k:'왕',c:'#8a1ad8',d:'마지막 결전! 모든 배움을 지켜 내자.'}};
+function doors(){
+ B=null;top();save();
+ const f=G.floor+1;let opts;
+ if(f>12)opts=['boss'];
+ else{const pool=['fight','fight','fight','shop','chest','rest'].concat(f>=3?['elite','elite']:[]);opts=[];opts.push(f===1?'fight':pick(['fight','fight','elite'].filter(x=>f>=3||x!=='elite')));while(opts.length<3){const x=pick(pool);if(!opts.includes(x)||x==='fight'&&opts.filter(y=>y==='fight').length<1)opts.push(x)}
+  if(f===6||f===12){opts[2]='rest'}opts=shuffle(opts)}
+ scr.innerHTML=`<div class="center"><div class="prog">${Array.from({length:12},(_,i)=>`<i class="${i<G.floor?'d':''}"></i>`).join('')}<i class="b"></i></div><h2>${f>12?'망각의 왕이 기다린다':f+'층 — 어느 문으로 갈까?'}</h2><div class="doors">${opts.map((t,i)=>`<button class="door" style="--dc:${DT[t].c}" data-i="${i}"><div class="ic">${DT[t].k}</div><b>${DT[t].n}</b><span>${DT[t].d}</span></button>`).join('')}</div></div>`;
+ scr.querySelectorAll('.door').forEach(b=>b.onclick=()=>{const t=opts[+b.dataset.i];G.floor=Math.min(13,f);go(t)});
+}
+function go(t){
+ top();const f=G.floor;
+ if(t==='fight')return battle(pick(f<=3?ENC.easy:f<=7?ENC.mid:ENC.hard),'fight');
+ if(t==='elite')return battle(pick(ENC.elite),'elite');
+ if(t==='boss')return battle(ENC.boss[0],'boss');
+ if(t==='shop')return shop();if(t==='rest')return rest();if(t==='chest')return chest();
+}
+
+/* ---------- 전투 ---------- */
+const SUBJ=Object.keys(SB).filter(k=>k!=='BA');
+function battle(list,type){
+ const f=G.floor,hs=1+f*.06,as=.85+f*.04;
+ B={type,en:list.map((k,i)=>{const d=MON[k],hp=Math.round(d.hp*(d.boss?1:hs));return{id:i,k,d,hp,max:hp,pi:0,frozen:0,exposed:0,psn:[],weak:pick(SUBJ),as:d.boss?1:as}}),draw:shuffle(G.deck.map(c=>({...c}))),hand:[],disc:[],acts:2,boost:1,tgt:0,sleep:0,turn:0};
+ if(B.en.length>1){const ws=shuffle(SUBJ);B.en.forEach((e,i)=>e.weak=ws[i])}
+ startTurn();
+}
+const alive=()=>B.en.filter(e=>e.hp>0);
+function tgtE(){let e=B.en[B.tgt];if(!e||e.hp<=0){e=alive()[0];if(e)B.tgt=e.id}return e}
+function intent(e){const a=e.d.p[e.pi%e.d.p.length],v=x=>Math.round(x*e.as);
+ if(e.frozen)return`<div class="say">얼어서 쉬는 중</div>`;
+ if(a.charge){const nx=e.d.p[(e.pi+1)%e.d.p.length];return`<div class="say big">힘 모으는 중! 다음 턴 <b>공격 ${v(nx.a)}</b></div>`}
+ if(a.big)return`<div class="say big">강공격 <b>${v(a.a)}</b>!</div>`;
+ if(a.heal)return`<div class="say">회복 ${v(a.heal)}</div>`;
+ if(a.sleep)return`<div class="say atk">졸음 마법 + 공격 <b>${v(a.a)}</b></div>`;
+ return`<div class="say atk">공격 <b>${v(a.a)}${a.h>1?` × ${a.h}번`:''}</b></div>`}
+function render(){
+ const sk=SKINS[G.skin],e0=tgtE();
+ const sts=[];if(B.boost>1)sts.push('다음 카드 2배');if(B.sleep)sts.push('졸음: 다음 턴 행동 1번');
+ scr.innerHTML=`<div class="bt"><div class="stage"><div class="hero" id="hero"><div class="sts">${sts.map(s=>`<span>${s}</span>`).join('')}</div><img src="${spr(sk.seed,sk.c,2)}" alt=""><div style="font-size:16px">${sk.n}</div><div class="bar me"><i style="width:${G.hp/G.max*100}%"></i><span>${G.hp} / ${G.max}</span></div></div><div class="ens">${B.en.map(e=>`<div class="en${e.d.boss||e.d.elite?' big':''}${e.hp<=0?' dead':''}${e0&&e0.id===e.id&&alive().length>1?' tgt':''}" data-e="${e.id}">${e.hp>0?intent(e):''}<img src="${spr(e.k.charCodeAt(0)*53+e.k.length*11,e.d.col,e.d.boss?2.6:e.d.elite?2:1,1)}" alt=""><div class="ename">${e.d.n}</div><div class="bar"><i style="width:${Math.max(0,e.hp/e.max*100)}%"></i><span>${Math.max(0,e.hp)} / ${e.max}</span></div><div class="weak">약점 ${tag(e.weak)} <small style="color:#ffd23f">피해 2배</small></div><div class="sts">${e.frozen?'<span>얼음</span>':''}${e.exposed?`<span>약점 노출 ${e.exposed}턴</span>`:''}${e.psn.length?`<span>지침 ${e.psn.reduce((s,p)=>s+p.v,0)}</span>`:''}</div></div>`).join('')}</div></div>
+ <div class="dock"><div class="acts"><div class="stars">${[0,1,2].slice(0,Math.max(2,B.acts)).map(i=>`<i class="${i<B.acts?'':'u'}"></i>`).join('')}</div><b>남은 행동 ${B.acts}번</b><button class="pile" id="dpB">남은 카드 ${B.draw.length}</button></div><div class="hand">${B.hand.map((c,i)=>cardHTML(c,i,{wk:e0&&CARD[c.id].s===e0.weak,off:B.acts<=0})).join('')}</div><div class="acts"><button class="endb${B.acts<=0?' glow':''}" id="endB" ${busy?'disabled':''}>턴 넘기기</button><button class="pile" id="dsB">쓴 카드 ${B.disc.length}</button></div></div>
+ <div class="guide">${alive().length>1?'몬스터를 눌러 목표를 정하고, ':''}카드를 눌러 문제를 풀어요 · 맞히면 발동!</div></div>`;
+ bind();
+}
+function bind(){
+ scr.querySelectorAll('.hand .card').forEach(el=>el.onclick=()=>playCard(+el.dataset.i,el));
+ scr.querySelectorAll('.en').forEach(el=>el.onclick=()=>{if(busy)return;B.tgt=+el.dataset.e;render()});
+ const eb=$('#endB');if(eb)eb.onclick=()=>{if(!busy)enemyTurn()};
+ const dp=$('#dpB');if(dp)dp.onclick=()=>viewCards(B.draw,'아직 안 나온 카드');const ds=$('#dsB');if(ds)ds.onclick=()=>viewCards(B.disc,'쓴 카드');
+ keyH=k=>{const n=+k;if(n>=1&&n<=6&&B.hand[n-1]){playCard(n-1,scr.querySelector(`.hand .card[data-i="${n-1}"]`));return true}if(k==='e'||k==='E'){if(!busy)enemyTurn();return true}};
+}
+function drawN(n){for(let k=0;k<n;k++){if(!B.draw.length){if(!B.disc.length)break;B.draw=shuffle(B.disc);B.disc=[]}B.hand.push(B.draw.pop())}}
+function startTurn(){B.turn++;B.disc.push(...B.hand);B.hand=[];drawN(4);B.acts=B.sleep?1:2;B.sleep=0;render()}
+const ctr=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2.3]};
+function floatAt(el,t,col,small){if(!el)return;const f=document.createElement('div');f.className='flt'+(small?' s':'');f.textContent=t;f.style.color=col;el.appendChild(f);setTimeout(()=>f.remove(),1000)}
+async function shoot(fromEl,toEl,col,txt){
+ const[x1,y1]=ctr(fromEl),[x2,y2]=ctr(toEl);const o=document.createElement('div');o.className='orb';o.style.setProperty('--oc',col);o.textContent=txt;o.style.left=x1+'px';o.style.top=y1+'px';document.body.appendChild(o);
+ await sleep(20);o.style.transform=`translate(${x2-x1}px,${y2-y1}px) scale(1.3)`;await sleep(430);o.remove();
+ const b=document.createElement('div');b.className='boom';b.style.setProperty('--oc',col);b.style.left=x2+'px';b.style.top=y2+'px';document.body.appendChild(b);
+ for(let i=0;i<10;i++){const s=document.createElement('div');s.className='spark';s.style.setProperty('--oc',col);s.style.left=x2+'px';s.style.top=y2+'px';const a=i/10*6.28;s.style.setProperty('--dx',Math.cos(a)*90+'px');s.style.setProperty('--dy',Math.sin(a)*90+'px');document.body.appendChild(s);setTimeout(()=>s.remove(),620)}
+ setTimeout(()=>b.remove(),520);
+}
+function healFx(el){const[x,y]=ctr(el);for(let i=0;i<12;i++){const h=document.createElement('div');h.className='heal';h.style.left=x+ri(-60,60)+'px';h.style.top=y+ri(-20,60)+'px';h.style.animationDelay=i*40+'ms';document.body.appendChild(h);setTimeout(()=>h.remove(),1500)}}
+function hurt(el){if(!el)return;el.classList.remove('shake','hitf');void el.offsetWidth;el.classList.add('shake','hitf')}
+const enEl=e=>scr.querySelector(`.en[data-e="${e.id}"]`);
+async function hitEnemy(e,base,c,mult){
+ if(!e||e.hp<=0)return 0;
+ let v=base*mult;const wk=c.s===e.weak;if(wk)v*=2;if(e.exposed)v*=1.5;v=Math.round(v);
+ const el=enEl(e);await shoot($('#hero'),el,SB[c.s].c,SB[c.s].n[0]);
+ e.hp=Math.max(0,e.hp-v);hurt(el);floatAt(el,`-${v}`,wk?'#ffd23f':'#ff6b6b');if(wk)floatAt(el,'약점 2배!','#ffd23f',1);
+ const bar=el.querySelector('.bar i');if(bar)bar.style.width=Math.max(0,e.hp/e.max*100)+'%';const sp=el.querySelector('.bar span');if(sp)sp.textContent=`${e.hp} / ${e.max}`;
+ if(e.hp<=0){G.kills++;el.classList.add('dead')}
+ await sleep(150);return v;
+}
+async function playCard(i,el){
+ if(busy||!B)return;if(B.acts<=0){toast('행동을 다 썼어요. 턴 넘기기를 눌러요');return}
+ busy=true;const card=B.hand[i],c=CARD[card.id];
+ // 카드가 가운데로 날아오른다
+ const r=el.getBoundingClientRect(),cl=el.cloneNode(true);cl.classList.add('fly');cl.style.left=r.left+'px';cl.style.top=r.top+'px';cl.style.margin=0;document.body.appendChild(cl);el.style.visibility='hidden';
+ await sleep(20);cl.style.transform=`translate(${innerWidth/2-r.left-r.width/2}px,${innerHeight*.32-r.top-r.height/2}px) scale(1.15)`;await sleep(420);
+ const res=await quiz(card,`「${c.n}」 카드를 쓰려면 문제를 맞혀요!`,`${SB[c.s].n} · ${UN[c.unit][1]}`);
+ B.acts--;B.hand.splice(i,1);B.disc.push(card);
+ if(!res.ok){cl.classList.add('crack');await banner('카드 발동 실패!','no',800);cl.remove();busy=false;render();return checkAuto()}
+ cl.style.transition='transform .35s,opacity .35s';cl.style.transform+=' scale(.2)';cl.style.opacity='0';
+ await banner(res.ms<4000?'번개 정답! 카드 발동!':'정답! 카드 발동!','ok',650);cl.remove();
+ render();
+ const mult=MUL(card.lv)*B.boost*(res.ms<4000?1.2:1),hero=$('#hero');let usedBoost=false;
+ for(const{k,v:x}of c.fx){
+  if(k==='boost'){B.boost=2;if(x==='2')B.acts++;floatAt(hero,'다음 카드 2배!','#ffd23f',1);continue}
+  usedBoost=true;
+  if(k==='heal'){const h=Math.round(+x*mult);G.hp=Math.min(G.max,G.hp+h);healFx(hero);floatAt(hero,`+${h}`,'#6bff9a');await sleep(500);continue}
+  if(k==='all'){for(const e of alive())await hitEnemy(e,+x,c,mult);continue}
+  if(k==='multi'){const[a,b]=x.split('x');for(let n=0;n<+b;n++){const e=tgtE();if(!e)break;await hitEnemy(e,+a,c,mult)}continue}
+  const e=tgtE();if(!e)continue;
+  if(k==='psn'){e.psn.push({v:Math.round(+x*mult),t:3});floatAt(enEl(e),'지침!','#8be28b',1);await sleep(300);continue}
+  let base=+x;if(k==='exec'&&e.hp<=e.max/2){base*=2;floatAt(enEl(e),'마무리 2배!','#ffd23f',1)}
+  const dealt=await hitEnemy(e,base,c,mult);
+  if(k==='drain'&&dealt){const h=Math.round(dealt/2);G.hp=Math.min(G.max,G.hp+h);healFx(hero);floatAt(hero,`+${h}`,'#6bff9a')}
+  if(k==='freeze'&&e.hp>0){e.frozen=1;floatAt(enEl(e),'얼음!','#9fdcff',1)}
+  if(k==='expose'&&e.hp>0){e.exposed=2;floatAt(enEl(e),'약점 노출!','#ffb0ff',1)}
+  if(k==='act'){B.acts++;floatAt(hero,'행동 +1','#ffd23f',1)}
+ }
+ if(usedBoost)B.boost=1;
+ top();await sleep(250);busy=false;
+ if(!alive().length)return win();
+ render();checkAuto();
+}
+function checkAuto(){if(B&&B.acts<=0&&!busy)setTimeout(()=>{if(B&&B.acts<=0&&!busy)enemyTurn()},700)}
+async function enemyTurn(){
+ if(busy||!B)return;busy=true;render();
+ const hero=$('#hero');
+ for(const e of B.en){
+  if(e.hp<=0)continue;let el=enEl(e);await sleep(350);
+  if(e.psn.length){const v=e.psn.reduce((s,p)=>s+p.v,0);e.hp=Math.max(0,e.hp-v);hurt(el);floatAt(el,`지침 -${v}`,'#8be28b');e.psn=e.psn.map(p=>({...p,t:p.t-1})).filter(p=>p.t>0);await sleep(500);if(e.hp<=0){G.kills++;render();continue}}
+  if(e.frozen){e.frozen=0;floatAt(el,'얼어서 못 움직임','#9fdcff',1);await sleep(600);render();continue}
+  const a=e.d.p[e.pi%e.d.p.length];e.pi++;
+  if(a.charge){floatAt(el,'힘을 모은다!','#ff8a8a',1);await sleep(600)}
+  else if(a.heal){const h=Math.round(a.heal*e.as);e.hp=Math.min(e.max,e.hp+h);floatAt(el,`+${h}`,'#6bff9a');await sleep(600)}
+  else{if(a.sleep){B.sleep=1;floatAt(hero,'졸음…','#c9b8ff',1)}
+   for(let n=0;n<(a.h||1);n++){el.classList.remove('lunge');void el.offsetWidth;el.classList.add('lunge');await sleep(220);const v=Math.round(a.a*e.as);G.hp=Math.max(0,G.hp-v);hurt(hero);floatAt(hero,`-${v}`,'#ff6b6b');top();const hb=hero.querySelector('.bar i');if(hb)hb.style.width=G.hp/G.max*100+'%';await sleep(380);if(G.hp<=0)break}}
+  if(e.exposed)e.exposed--;
+  if(G.hp<=0)break;
+ }
+ busy=false;
+ if(G.hp<=0)return lose();
+ if(!alive().length)return win();
+ startTurn();
+}
+function rollCards(n,good){const have=owned(),out=[];let tries=0;while(out.length<n&&tries++<400){const x=R(),r=good?(x<.2?'L':x<.5?'e':'r'):(x<.03?'L':x<.12?'e':x<.42?'r':'c');const pool=CARDS.filter(c=>c.r===r&&!have.has(c.id)&&!out.includes(c.id));if(pool.length)out.push(pick(pool).id)}return out.map(id=>({id,lv:0}))}
+async function win(){
+ keyH=null;const t=B.type;B=null;busy=false;
+ if(t==='boss')return victory();
+ const gold=t==='elite'?ri(40,55):ri(15,25);G.gold+=gold;save();top();
+ const offer=rollCards(3,t==='elite');
+ scr.innerHTML=`<div class="center"><h2>승리!</h2><p>골드 +${gold}. 새 배움몬 카드를 1장 골라요! (이미 가진 카드는 나오지 않아요)</p><div class="cardrow">${offer.map((c,i)=>cardHTML(c,i)).join('')}</div><button class="big s" id="skip">고르지 않기</button></div>`;
+ scr.querySelectorAll('.cardrow .card').forEach(el=>el.onclick=()=>{const c=offer[+el.dataset.i];G.deck.push(c);own(c.id);toast(`${CARD[c.id].n} 획득!`);doors()});
+ $('#skip').onclick=doors;
+}
+function lose(){
+ keyH=null;B=null;const s=G.stats;wipe();top();
+ scr.innerHTML=`<div class="center"><h2 style="color:#ff8a8a">원정 실패…</h2><p>${G.floor}층에서 쓰러졌어요. 몬스터 ${G.kills}마리를 물리치고 문제 ${s.q}개 중 ${s.c}개를 맞혔어요. 모은 카드는 도감에 남아 있어요!</p><div style="display:flex;gap:12px"><button class="big" id="ag">다시 도전</button><button class="big s" id="st">학습기록 보기</button></div></div>`;
+ $('#ag').onclick=title;$('#st').onclick=showStats;
+}
+function victory(){
+ const s=G.stats;wipe();top();
+ scr.innerHTML=`<div class="center"><h2>망각의 왕을 물리쳤다!</h2><p>배움을 지켜 냈어요! 카드 ${G.deck.length}장, 몬스터 ${G.kills}마리, 문제 ${s.q}개 중 ${s.c}개 정답(${s.q?Math.round(s.c/s.q*100):0}%). 도감 ${Object.keys(COL).length}/${CARDS.length}종.</p><div style="display:flex;gap:12px"><button class="big" id="ag">새 원정</button><button class="big s" id="st">학습기록 보기</button></div></div>`;
+ $('#ag').onclick=title;$('#st').onclick=showStats;
+}
+
+/* ---------- 상점·쉼터·보물 ---------- */
+function shop(){
+ const stock=rollCards(5,false).concat(rollCards(1,true)).filter((c,i,a)=>a.findIndex(x=>x.id===c.id)===i).map(c=>({c,p:RAR[CARD[c.id].r].p,sold:0}));let pot=0;
+ const draw=()=>{top();scr.innerHTML=`<div class="shopw"><h2>배움몬 카드 상점</h2><p style="margin:0;color:#d8d2f5">가진 골드 <b style="color:var(--acc);font-weight:400">${G.gold}G</b> · 테두리 색이 화려할수록 강한 카드예요!</p><div class="legend">${Object.values(RAR).map(r=>`<span><i style="border-color:${r.f}"></i>${r.n} ${r.p}G</span>`).join('')}</div><div class="cardrow">${stock.map((s,i)=>`<div class="${s.sold?'sold':''}">${cardHTML(s.c,i)}<div class="price">${s.p}G</div></div>`).join('')}</div><div class="opts"><button class="opt" id="potB" ${G.gold<35||pot?'disabled':''}><b>회복 물약 35G</b><span>체력 20 회복</span></button><button class="opt" id="out"><b>나가기</b><span>다음 문으로 가요.</span></button></div></div>`;
+  scr.querySelectorAll('.cardrow .card').forEach(el=>el.onclick=()=>{const s=stock[+el.dataset.i];if(s.sold)return;if(G.gold<s.p){toast('골드가 부족해요');return}G.gold-=s.p;s.sold=1;G.deck.push(s.c);own(s.c.id);toast(`${CARD[s.c.id].n} 구입!`);save();draw()});
+  $('#potB').onclick=()=>{if(G.gold<35||pot)return;G.gold-=35;pot=1;G.hp=Math.min(G.max,G.hp+20);save();draw()};
+  $('#out').onclick=doors;};
+ draw();
+}
+function rest(){
+ top();const h=Math.round(G.max*.35);
+ scr.innerHTML=`<div class="center"><h2>쉼터</h2><p>잠깐 쉬어 가요. 체력을 회복하거나, 카드를 복습해서 강화할 수 있어요.</p><div class="opts"><button class="opt" id="r1"><b>푹 쉬기</b><span>체력 ${h} 회복</span></button><button class="opt" id="r2"><b>카드 복습</b><span>카드 1장을 골라 그 카드의 문제를 맞히면 ★ 강화(위력 +35%). 최대 ★★</span></button></div></div>`;
+ $('#r1').onclick=()=>{G.hp=Math.min(G.max,G.hp+h);save();toast(`체력 ${h} 회복`);doors()};
+ $('#r2').onclick=()=>{const list=G.deck.filter(c=>(c.lv||0)<2);if(!list.length){toast('더 강화할 카드가 없어요');return}
+  openModal(`<div class="sheet" style="background:#2a2156;color:#fff"><h3><span>복습할 카드를 골라요</span><button class="x" id="mx">취소</button></h3><div class="cardrow mini">${list.map((c,i)=>cardHTML(c,i)).join('')}</div></div>`);
+  $('#mx').onclick=closeModal;
+  modal.querySelectorAll('.card').forEach(el=>el.onclick=async()=>{const c=list[+el.dataset.i];closeModal();const r=await quiz(c,`복습 — 「${CARD[c.id].n}」`,'맞히면 카드가 ★ 강화돼요');if(r.ok){c.lv=(c.lv||0)+1;toast(`${CARD[c.id].n} ${'★'.repeat(c.lv)} 강화!`)}else toast('아쉬워요! 오답노트에서 다시 확인해요');save();doors()})};
+}
+function chest(){
+ const c=rollCards(1,true)[0],g=ri(20,35);G.gold+=g;if(c){G.deck.push(c);own(c.id)}save();top();
+ scr.innerHTML=`<div class="center"><h2>보물 상자!</h2><p>골드 +${g}${c?' · 새 카드를 얻었어요!':''}</p>${c?`<div class="cardrow">${cardHTML(c,0)}</div>`:''}<button class="big" id="go">계속</button></div>`;$('#go').onclick=doors;
+}
+title();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>별지기</title>
+<meta name="claude:search" content="별자리를 잇는 메타픽션 게임. 3년 동안 아무도 오지 않은 낡은 게임 속 별지기 온이, 떠나간 이전 플레이어의 저장 파일과 깨진 기록장을 두고 새 플레이어를 만난다. 북두칠성, 북극성, 카시오페이아, 백조자리, 오리온자리를 이으며 기록을 되살리고, 마지막에는 진짜 밤하늘을 보러 가라고 말한다. 초등 고학년용, 잔잔하고 감동적인 분위기.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gaegu:wght@400;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#03050c;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;font-family:"Gowun Batang",serif;color:#e8ecff;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stage{position:relative;overflow:hidden;background:#05081a;box-shadow:0 0 60px rgba(60,90,200,.15)}
+#sky{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="sky"></canvas>
+
+<style>
+#top{position:absolute;left:50%;top:.8em;transform:translateX(-50%);max-width:62%;padding:.45em 1.1em;border-radius:99px;background:rgba(10,14,36,.72);border:1px solid rgba(160,180,255,.3);font-size:.95em;text-align:center;line-height:1.4;transition:opacity .4s}
+#top.hidden{opacity:0;pointer-events:none}
+#card{position:absolute;left:.8em;top:.8em;width:11.5em;padding:.5em .6em .4em;border-radius:6px;background:#efe6d0;color:#3a3020;font-family:"Gaegu",cursive;font-size:1em;box-shadow:0 6px 18px rgba(0,0,0,.5);transform:rotate(-2deg);transition:opacity .4s}
+#card canvas{width:100%;display:block}
+#card div{text-align:center;font-size:1.05em}
+#card.hidden,#tools.hidden{opacity:0;pointer-events:none}
+#tools{position:absolute;right:.8em;top:.8em;display:flex;gap:.5em;transition:opacity .4s}
+#tools button{min-height:44px;padding:.3em 1em;border-radius:10px;border:1px solid rgba(180,200,255,.5);background:rgba(15,20,50,.8);color:#e8ecff;font-size:1em}
+#tools button:hover,#tools button:focus-visible{background:#3a4a8a;outline:none}
+#tools button:disabled{opacity:.35}
+</style>
+<div id="top" class="hidden"></div>
+<div id="card" class="hidden"><canvas id="cardCv" width="230" height="150"></canvas><div id="cardCap"></div></div>
+<div id="tools" class="hidden"><button id="bUndo">되돌리기</button><button id="bHelp">도움</button><button id="bDone">완성</button></div>
+
+<style>
+#dlg{position:absolute;left:4%;right:4%;bottom:4%;min-height:25%;padding:1.2em 1.5em 1em;border-radius:6px;background:linear-gradient(rgba(8,11,30,.9),rgba(5,7,20,.94));border:1px solid rgba(190,205,255,.35);font-size:1em;line-height:1.65;z-index:5}
+#dlg.hidden{display:none}
+#dlgName{position:absolute;top:-.85em;left:1.2em;padding:0 .7em;background:#0b0f28;border:1px solid rgba(190,205,255,.35);border-radius:4px;font-size:.9em;color:#ffd99a;letter-spacing:.05em}
+#dlgName:empty{display:none}
+#dlgText{font-size:1.18em;min-height:2.6em;white-space:pre-wrap}
+#dlg.sp-sys{font-family:"Nanum Gothic Coding",monospace;border-color:rgba(140,255,190,.35)}
+#dlg.sp-sys #dlgName{color:#9effc3}
+#dlg.sp-narr #dlgText{color:#b9c2e8;font-style:italic}
+#dlgMore{position:absolute;right:1em;bottom:.5em;font-size:.8em;opacity:.7;animation:blinkk 1s infinite}
+@keyframes blinkk{50%{opacity:.15}}
+#dlgOpts{display:none;flex-wrap:wrap;gap:.6em;margin-top:.6em}
+#dlgOpts button{font-size:1.05em;min-height:44px;padding:.3em 1.1em;border-radius:6px;border:1px solid rgba(255,217,154,.6);background:rgba(40,36,70,.85);color:#ffe9c4}
+#dlgOpts button:hover,#dlgOpts button:focus-visible{background:#ffd99a;color:#1a1530;outline:none}
+#dlgOpts input{font:inherit;font-size:16px;min-height:44px;padding:.3em .8em;border-radius:6px;border:1px solid rgba(255,217,154,.6);background:#0e1230;color:#fff;width:15em;max-width:100%}
+</style>
+<div id="dlg" class="hidden"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgOpts"></div><div id="dlgMore">▼</div></div>
+
+<style>
+#journal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,3,10,.6);z-index:7;transition:opacity .5s}
+#journal.hidden{opacity:0;pointer-events:none}
+#page{position:relative;width:62%;max-height:90%;overflow:auto;padding:1.4em 1.8em 1.2em;background:#f3ead2 repeating-linear-gradient(#f3ead2 0 1.55em,#d9cdb0 1.55em calc(1.55em + 1px));color:#2e2618;font-family:"Gaegu",cursive;font-size:1.25em;line-height:1.55em;border-radius:3px;box-shadow:0 10px 40px rgba(0,0,0,.6);transform:rotate(-.6deg)}
+#page h3{margin:0 0 .3em;font-size:.85em;color:#7a6a4a;font-weight:400}
+#page .d{color:#6a5a3a}
+#page .txt{white-space:pre-wrap}
+#page button{display:block;margin:.8em 0 0 auto;font-family:"Gowun Batang",serif;font-size:.75em;min-height:44px;padding:.2em 1.2em;border:1px solid #7a6a4a;border-radius:4px;background:transparent;color:#4a3a20}
+#page.torn{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+</style>
+<div id="journal" class="hidden"><div id="page"><h3 id="jTitle"></h3><div class="d" id="jDate"></div><div class="txt" id="jText"></div><button id="jClose">덮기</button></div></div>
+
+<style>
+#sys{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:28em;max-width:86%;background:#c9cbd2;color:#111;font-family:"Nanum Gothic Coding",monospace;font-size:.9em;border:2px solid #f4f4f6;border-right-color:#5a5c66;border-bottom-color:#5a5c66;box-shadow:0 10px 30px rgba(0,0,0,.6);z-index:8}
+#sys.hidden{display:none}
+#sysBar{background:linear-gradient(90deg,#1b2a7a,#5a6ab0);color:#fff;padding:.3em .6em;font-weight:700}
+#sysBody{padding:1em;line-height:1.6;white-space:pre-wrap}
+#sysProg{height:1em;border:1px solid #555;background:#fff;margin:.6em 0;display:none}
+#sysProg i{display:block;height:100%;width:0;background:#1b2a7a}
+#sysBtns{text-align:right;padding:0 1em 1em}
+#sysBtns button{min-height:40px;min-width:7em;margin-left:.5em;background:#dcdde2;border:2px solid #fff;border-right-color:#555;border-bottom-color:#555;font-family:inherit}
+</style>
+<div id="sys" class="hidden"><div id="sysBar">별지기.exe</div><div id="sysBody"></div><div id="sysProg"><i></i></div><div id="sysBtns"></div></div>
+
+<style>
+#screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7em;z-index:6;transition:opacity .6s}
+#screen.hidden{opacity:0;pointer-events:none}
+#screen .boot{font-family:"Nanum Gothic Coding",monospace;color:#9effc3;font-size:.95em;white-space:pre-wrap;align-self:flex-start;margin-left:8%;line-height:1.7}
+#screen h1{margin:0;font-weight:400;font-size:4.2em;letter-spacing:.45em;text-indent:.45em;color:#f3eedd;text-shadow:0 0 24px rgba(255,230,170,.35)}
+#screen .sub{font-size:.85em;letter-spacing:.4em;color:#8f9acb;margin-bottom:1.6em}
+#screen .menu button{display:block;width:12em;min-height:44px;margin:.5em auto;padding:.3em;border:1px solid rgba(200,210,255,.4);border-radius:4px;background:rgba(10,14,36,.6);color:#e8ecff;font-size:1.1em;letter-spacing:.2em}
+#screen .menu button:hover,#screen .menu button:focus-visible{background:rgba(255,217,154,.9);color:#141028;outline:none}
+#screen .ver{position:absolute;right:1.2em;bottom:.8em;font-size:.75em;color:#5f6890;font-family:"Nanum Gothic Coding",monospace}
+.slot{width:30em;max-width:88%;display:flex;align-items:center;gap:1em;padding:.8em 1.2em;margin:.35em 0;border:1px solid rgba(200,210,255,.3);border-radius:4px;background:rgba(10,14,36,.7);text-align:left;color:#e8ecff;font-size:1em;min-height:64px}
+.slot:hover,.slot:focus-visible{border-color:#ffd99a;outline:none;background:rgba(40,40,80,.8)}
+.slot b{font-size:1.5em;color:#8f9acb;font-weight:400;width:1.2em}
+.slot .m{flex:1;line-height:1.45}
+.slot small{color:#8f9acb;font-family:"Nanum Gothic Coding",monospace;font-size:.78em}
+.slot .warn{color:#ff9d8a}
+#screen .back{margin-top:.8em;min-height:44px;background:none;border:0;color:#8f9acb;font-size:.95em}
+#screen .panel{width:28em;max-width:88%;padding:1.2em 1.4em;border:1px solid rgba(200,210,255,.3);border-radius:4px;background:rgba(10,14,36,.85);line-height:1.7}
+#screen .panel button{min-height:44px;padding:.2em 1em;margin:.3em .3em 0 0;border:1px solid rgba(200,210,255,.4);border-radius:4px;background:rgba(30,36,80,.8);color:#e8ecff}
+</style>
+<div id="screen"></div>
+
+<style>
+#black{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1em}
+#black.on{opacity:1;pointer-events:auto}
+#black p{margin:0;font-size:1.5em;color:#e8ecff;opacity:0;transition:opacity 2.5s}
+#black p.show{opacity:1}
+#black small{font-size:.9em;color:#6a7298;opacity:0;transition:opacity 2.5s}
+#black small.show{opacity:1}
+</style>
+<div id="black"><p id="bText"></p><small id="bSmall"></small></div>
+</div>
+
+<script>
+{
+/* ============ 상태 ============ */
+const KEY='starkeeper-v1';
+function fresh(){return{name:'',ch:0,drawn:{},polaris:false,own:{edges:[],name:'',date:''},sound:true,lastSeen:0,awayTalk:0,ended:false,endedAt:'',pickedHaram:false,epi:0};}
+let S=fresh();
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(fresh(),JSON.parse(r));}catch(e){}
+function save(){S.lastSeen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const PREV_SEEN=S.lastSeen;
+
+/* ============ 날짜·도구 ============ */
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NOW=new Date();
+const Y=NOW.getFullYear(),M=NOW.getMonth()+1,D=NOW.getDate();
+const LAST=new Date(Y-3,M-1,D,21,14);
+const DAYS=Math.round((new Date(Y,M-1,D)-new Date(Y-3,M-1,D))/86400000);
+const COUNT=DAYS*86400;
+const kNum=n=>n>=1e8?`${Math.floor(n/1e8)}억 ${Math.floor(n%1e8/1e4).toLocaleString()}만`:`${Math.floor(n/1e4).toLocaleString()}만`;
+const lastStr=`${LAST.getFullYear()}.${String(LAST.getMonth()+1).padStart(2,'0')}.${String(LAST.getDate()).padStart(2,'0')} 21:14`;
+function jong(s){const c=s.charCodeAt(s.length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28!==0;}
+const PAIRS={'이':['이','가'],'가':['이','가'],'은':['은','는'],'는':['은','는'],'을':['을','를'],'를':['을','를'],'아':['아','야'],'야':['아','야'],'과':['과','와'],'와':['과','와']};
+function fill(t){return t.replace(/\{name(이|가|은|는|을|를|아|야|과|와)?\}/g,(m,j)=>{const n=S.name||'너';if(!j)return n;const p=PAIRS[j];return n+(jong(n)?p[0]:p[1]);}).replace(/\{cname\}/g,S.own.name).replace(/\{days\}/g,DAYS.toLocaleString()).replace(/\{count\}/g,kNum(COUNT));}
+function durStr(ms){const m=Math.round(ms/60000);if(m<60)return `${Math.max(1,m)}분`;const h=Math.round(m/60);if(h<48)return `${h}시간`;return `${Math.round(h/24)}일`;}
+function todayStr(){const d=new Date();return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;}
+
+/* ============ 소리 ============ */
+let AC=null,pad=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,d=.6,type='sine',v=.05,delay=0){if(!S.sound)return;const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(a.destination);const t=a.currentTime+delay;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05);}
+const PENTA=[523,587,659,784,880,1046,1175,1318,1568,1760];
+let noteI=0;
+const SFX={
+  tick:()=>tone(1200,.08,'sine',.02),
+  star:()=>{tone(PENTA[noteI%PENTA.length],1.2,'sine',.05);tone(PENTA[noteI%PENTA.length]*2,.8,'sine',.015);noteI++;},
+  wrong:()=>tone(196,.35,'triangle',.04),
+  done:()=>{[523,659,784,1046,1318].forEach((f,i)=>tone(f,1.6,'sine',.04,i*.16));},
+  page:()=>{tone(300,.15,'triangle',.02);tone(420,.2,'triangle',.015,.08);},
+  err:()=>{tone(440,.12,'square',.03);tone(330,.18,'square',.03,.14);},
+  off:()=>tone(880+Math.random()*400,.5,'sine',.015)
+};
+function startPad(){const a=ac();if(!a||pad||!S.sound)return;const g=a.createGain();g.gain.value=0;g.connect(a.destination);const os=[110,164.8,220.4].map((f,i)=>{const o=a.createOscillator();o.type='sine';o.frequency.value=f;o.detune.value=i*4;o.connect(g);o.start();return o;});g.gain.linearRampToValueAtTime(.012,a.currentTime+4);pad={g,os};}
+function stopPad(){if(!pad||!AC)return;pad.g.gain.linearRampToValueAtTime(0,AC.currentTime+1.5);const p=pad;pad=null;setTimeout(()=>p.os.forEach(o=>o.stop()),1700);}
+document.addEventListener('pointerdown',()=>{ac();startPad();},{once:true});
+
+/* ============ 별 데이터 ============ */
+function rng(seed){let s=seed;return()=>{s=(s*9301+49297)%233280;return s/233280;};}
+const VIEWS={
+  north:{bg:['#060a22','#152048'],stars:{
+    dubhe:[440,330,2.3],merak:[420,377,2.1],phecda:[337,350,1.9],megrez:[343,289,1.6],alioth:[262,282,2.2],mizar:[190,300,2.0],alkaid:[118,345,2.0],
+    polaris:[540,95,2.3],
+    caph:[660,170,1.9],schedar:[710,222,2.1],gcas:[770,175,2.0],ruchbah:[822,226,1.8],segin:[880,182,1.6]}},
+  summer:{bg:['#050b1e','#13263f'],milky:true,stars:{
+    deneb:[560,110,2.5],sadr:[510,215,2.0],eta:[465,300,1.6],albireo:[410,410,1.9],delta:[595,258,1.8],eps:[425,172,1.9],
+    vega:[230,175,3.0],altair:[300,462,2.7]}},
+  winter:{bg:['#03061a','#101a40'],stars:{
+    betel:[400,150,2.7],bella:[580,170,2.1],alnitak:[462,300,2.0],alnilam:[500,290,2.1],mintaka:[538,280,2.0],saiph:[430,440,2.0],rigel:[615,430,2.8],
+    aldeb:[800,95,2.3]}},
+  own:{bg:['#0a0824','#1e1846'],stars:{
+    o1:[250,150,1.8],o2:[345,92,1.8],o3:[420,190,1.8],o4:[520,120,1.8],o5:[612,205,1.8],o6:[705,112,1.8],o7:[790,195,1.8],
+    o8:[300,300,1.8],o9:[455,330,1.8],o10:[585,318,1.8],o11:[725,300,1.8],o12:[830,380,1.8],o13:[195,245,1.8],o14:[650,420,1.8]}},
+  title:{bg:['#03050e','#0b1230'],stars:{}}
+};
+const COLORS={betel:'#ffb27a',rigel:'#cfe0ff',aldeb:'#ffc48e',vega:'#dfe9ff',altair:'#fff6e8',deneb:'#eef3ff'};
+const LABELS={polaris:'북극성',vega:'베가 (직녀별)',altair:'알타이르 (견우별)',deneb:'데네브',betel:'베텔게우스',rigel:'리겔',aldeb:'알데바란'};
+const CONS={
+  dipper:{view:'north',name:'북두칠성',edges:[['dubhe','merak'],['merak','phecda'],['phecda','megrez'],['megrez','dubhe'],['megrez','alioth'],['alioth','mizar'],['mizar','alkaid']],lab:[280,410]},
+  cas:{view:'north',name:'카시오페이아자리',edges:[['caph','schedar'],['schedar','gcas'],['gcas','ruchbah'],['ruchbah','segin']],lab:[770,270]},
+  cyg:{view:'summer',name:'백조자리',edges:[['deneb','sadr'],['sadr','eta'],['eta','albireo'],['eps','sadr'],['sadr','delta']],lab:[640,330]},
+  ori:{view:'winter',name:'오리온자리',edges:[['betel','bella'],['betel','alnitak'],['bella','mintaka'],['alnitak','alnilam'],['alnilam','mintaka'],['alnitak','saiph'],['mintaka','rigel']],lab:[700,330]}
+};
+// 꾸밈 별(헷갈리는 별)과 배경 별
+for(const [vk,v] of Object.entries(VIEWS)){
+  const r=rng(vk.length*97+13);
+  v.bgs=Array.from({length:vk==='title'?160:230},()=>[r()*1000,r()*500,r()*1.1+.3,r()*6.28]);
+  if(vk==='own'||vk==='title')continue;
+  let n=0,tries=0;
+  while(n<11&&tries<500){tries++;const x=210+r()*750,y=60+r()*390;
+    if(x<230&&y<170)continue;
+    if(Object.values(v.stars).some(s=>Math.hypot(s[0]-x,s[1]-y)<62))continue;
+    v.stars['d'+n]=[x,y,1.1+r()*.5,1];n++;}
+}
+const ek=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+
+/* ============ 무대 크기 ============ */
+const stage=$('stage'),cv=$('sky'),ctx=cv.getContext('2d');
+let SC=1,DPR=1;
+function layout(){
+  const w0=innerWidth,h0=innerHeight;SC=Math.min(w0/1000,h0/560);
+  const w=1000*SC,h=560*SC;stage.style.width=w+'px';stage.style.height=h+'px';stage.style.fontSize=(w*.018)+'px';
+  DPR=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);
+}
+addEventListener('resize',layout);layout();
+
+/* ============ 그리기 ============ */
+let view='title',sel=null,wrongLine=null,hintEdge=null,extHint=false,mode=null;
+let dim=0,dimTarget=0,skyA=1,lantern=1,offStars=new Set(),showOn=true,fadeT=0;
+function lit(id){
+  if(offStars.has(id))return 0;
+  if(id==='polaris')return S.polaris?1:.42;
+  for(const [k,c] of Object.entries(CONS)){if(c.view!==view)continue;const d=S.drawn[k]||[];if(d.length===c.edges.length&&c.edges.some(e=>e.includes(id)))return 1;if(d.some(e=>e.split('|').includes(id)))return .9;}
+  if((id==='vega'||id==='altair'||id==='deneb')&&done('cyg'))return 1;
+  if(view==='own'&&S.own.edges.some(e=>e.split('|').includes(id)))return 1;
+  if(/^d\d/.test(id))return .4;
+  return mode?.6:.38;
+}
+const done=k=>(S.drawn[k]||[]).length===CONS[k].edges.length;
+function drawStar(x,y,r,a,col,t,ph){
+  if(a<=0)return;const tw=.85+.15*Math.sin(t*.002+ph);
+  const g=ctx.createRadialGradient(x,y,0,x,y,r*7);g.addColorStop(0,`rgba(255,255,255,${.5*a*tw})`);g.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*7,0,7);ctx.fill();
+  ctx.globalAlpha=a;ctx.fillStyle=col||'#fff';ctx.beginPath();ctx.arc(x,y,r*tw,0,7);ctx.fill();ctx.globalAlpha=1;
+}
+function line(a,b,col,w,dash){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.setLineDash([]);}
+function frame(t){
+  dim+=(dimTarget-dim)*.06;
+  const v=VIEWS[view];
+  ctx.setTransform(DPR*SC,0,0,DPR*SC,0,0);
+  const g=ctx.createLinearGradient(0,0,0,560);g.addColorStop(0,v.bg[0]);g.addColorStop(1,v.bg[1]);ctx.fillStyle=g;ctx.fillRect(0,0,1000,560);
+  if(v.milky&&skyA>0){ctx.save();ctx.globalAlpha=.16*skyA;ctx.translate(500,280);ctx.rotate(-.9);const mg=ctx.createLinearGradient(0,-90,0,90);mg.addColorStop(0,'rgba(180,200,255,0)');mg.addColorStop(.5,'rgba(200,215,255,1)');mg.addColorStop(1,'rgba(180,200,255,0)');ctx.fillStyle=mg;ctx.fillRect(-700,-90,1400,180);ctx.restore();}
+  for(const [x,y,r,ph] of v.bgs){const a=(.25+.3*Math.sin(t*.0012+ph*3))*skyA;if(a<=0)continue;ctx.globalAlpha=Math.max(0,a);ctx.fillStyle='#cfd8ff';ctx.fillRect(x,y,r,r);}
+  ctx.globalAlpha=1;
+  const st=v.stars;
+  // 선
+  ctx.shadowColor='rgba(150,190,255,.9)';ctx.shadowBlur=10;
+  for(const [k,c] of Object.entries(CONS)){if(c.view!==view)continue;for(const e of (S.drawn[k]||[])){const [a,b]=e.split('|');if(offStars.has(a)&&offStars.has(b))continue;line(st[a],st[b],done(k)?'rgba(190,215,255,.8)':'rgba(170,200,255,.6)',done(k)?2:1.6);}}
+  if(view==='own')for(const e of S.own.edges){const [a,b]=e.split('|');if(offStars.has(a)&&offStars.has(b))continue;line(st[a],st[b],'rgba(255,220,160,.85)',2);}
+  ctx.shadowBlur=0;
+  if(view==='summer'&&done('cyg')&&skyA>.2)[['vega','deneb'],['deneb','altair'],['altair','vega']].forEach(([a,b])=>line(st[a],st[b],`rgba(255,230,180,${.35*skyA})`,1.2,[6,8]));
+  if(extHint&&view==='north'&&!S.polaris){const a=st.merak,b=st.dubhe;line(a,[a[0]+(b[0]-a[0])*6,a[1]+(b[1]-a[1])*6],'rgba(255,220,150,.45)',1.4,[4,7]);}
+  if(wrongLine&&t<wrongLine.until)line(st[wrongLine.a],st[wrongLine.b],'rgba(255,120,110,.75)',1.8);
+  if(hintEdge&&t<hintEdge.until){const p=.5+.5*Math.sin(t*.012);for(const id of hintEdge.e){ctx.strokeStyle=`rgba(255,220,150,${p})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(st[id][0],st[id][1],16,0,7);ctx.stroke();}}
+  // 별
+  for(const [id,[x,y,r,dec]] of Object.entries(st)){drawStar(x,y,r,lit(id),COLORS[id],t,x*.01+y*.02);}
+  if(sel&&st[sel]){ctx.strokeStyle='rgba(255,220,150,.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(st[sel][0],st[sel][1],14+2*Math.sin(t*.008),0,7);ctx.stroke();}
+  // 이름표
+  ctx.font='15px "Gowun Batang",serif';ctx.textAlign='center';
+  for(const [k,c] of Object.entries(CONS)){if(c.view===view&&done(k)&&!offStars.has(c.edges[0][0])){ctx.fillStyle=`rgba(255,226,170,${.85*skyA})`;ctx.fillText(c.name,c.lab[0],c.lab[1]);}}
+  if(view==='own'&&S.own.name&&!offStars.has(S.own.edges[0]?.split('|')[0])){const ids=[...new Set(S.own.edges.join('|').split('|'))];const cx=ids.reduce((s,i)=>s+st[i][0],0)/ids.length,cy=Math.max(...ids.map(i=>st[i][1]))+34;ctx.fillStyle='rgba(255,226,170,.9)';ctx.fillText(`「${S.own.name}」`,cx,Math.min(470,cy));}
+  ctx.font='12px "Gowun Batang",serif';ctx.fillStyle=`rgba(200,210,255,${.7*skyA})`;
+  for(const id in LABELS){if(st[id]&&lit(id)>=1)ctx.fillText(LABELS[id],st[id][0],st[id][1]-16);}
+  // 언덕·천문대·온
+  if(view!=='title'){
+    ctx.fillStyle='#04060f';ctx.beginPath();ctx.moveTo(0,560);ctx.lineTo(0,505);ctx.quadraticCurveTo(140,478,300,515);ctx.quadraticCurveTo(520,548,760,520);ctx.quadraticCurveTo(880,505,1000,512);ctx.lineTo(1000,560);ctx.fill();
+    ctx.beginPath();ctx.arc(895,512,34,Math.PI,0);ctx.fill();ctx.fillRect(861,511,68,16);
+    ctx.fillStyle='#0d1430';ctx.fillRect(889,480,9,32);
+    // 온
+    const ox=150,oy=492;ctx.fillStyle='#03050c';
+    ctx.beginPath();ctx.moveTo(ox-16,oy+16);ctx.quadraticCurveTo(ox-14,oy-18,ox,oy-26);ctx.quadraticCurveTo(ox+14,oy-18,ox+16,oy+16);ctx.fill();
+    ctx.beginPath();ctx.arc(ox,oy-32,10,0,7);ctx.fill();
+    ctx.beginPath();ctx.moveTo(ox-11,oy-34);ctx.quadraticCurveTo(ox,oy-52,ox+11,oy-34);ctx.fill();
+    ctx.strokeStyle='#03050c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ox+12,oy-8);ctx.lineTo(ox+24,oy-2);ctx.stroke();
+    if(lantern>0){const fl=.9+.1*Math.sin(t*.01)+.05*Math.sin(t*.031);const lg=ctx.createRadialGradient(ox+25,oy+4,0,ox+25,oy+4,46);lg.addColorStop(0,`rgba(255,200,120,${.55*lantern*fl})`);lg.addColorStop(1,'rgba(255,200,120,0)');ctx.fillStyle=lg;ctx.beginPath();ctx.arc(ox+25,oy+4,46,0,7);ctx.fill();ctx.fillStyle=`rgba(255,226,160,${lantern})`;ctx.fillRect(ox+21,oy-1,8,10);}
+  }
+  if(dim>.01){ctx.fillStyle=`rgba(0,0,6,${dim})`;ctx.fillRect(0,0,1000,560);}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ============ 대화 ============ */
+const dlg=$('dlg');let dlgMode=null,dlgRes=null,typing=false,timer=null,full='';
+const SP={on:['온','sp-on'],sys:['시스템','sp-sys'],narr:['','sp-narr']};
+function showLine(sp,txt){const [n,c]=SP[sp];dlg.className=c;$('dlgName').textContent=n;$('dlgOpts').innerHTML='';$('dlgOpts').style.display='none';$('dlgMore').style.display='none';full=fill(txt);const el=$('dlgText');el.textContent='';typing=true;let i=0;clearInterval(timer);timer=setInterval(()=>{i++;el.textContent=full.slice(0,i);if(i>=full.length)finish();},sp==='on'?42:26);}
+function finish(){clearInterval(timer);typing=false;$('dlgText').textContent=full;if(dlgMode==='line')$('dlgMore').style.display='';else $('dlgOpts').style.display='flex';}
+function say(sp,txt){return new Promise(r=>{dlgMode='line';showLine(sp,txt);dlgRes=r;});}
+function advance(){if(!dlgMode)return;if(typing){finish();return;}if(dlgMode==='line'){const r=dlgRes;dlgMode=null;dlgRes=null;SFX.tick();r&&r();}}
+function ask(sp,txt,opts){return new Promise(r=>{dlgMode='ask';showLine(sp,txt);$('dlgOpts').innerHTML=opts.map((o,i)=>`<button data-k="${i}">${esc(fill(o))}</button>`).join('');$('dlgOpts').querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();SFX.tick();dlgMode=null;r(+b.dataset.k);});});}
+function input(sp,txt,ph,max){return new Promise(r=>{dlgMode='input';showLine(sp,txt);$('dlgOpts').innerHTML=`<input id="inp" maxlength="${max}" placeholder="${esc(ph)}" autocomplete="off"><button id="inpOk">확인</button>`;const i=$('inp');const go=()=>{const v=i.value.replace(/\s+/g,' ').trim();if(!v){i.focus();return;}SFX.tick();dlgMode=null;r(v);};$('inpOk').onclick=e=>{e.stopPropagation();go();};i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();};i.onpointerdown=e=>e.stopPropagation();setTimeout(()=>i.focus(),300);});}
+async function talk(seq){for(const it of seq){if(typeof it==='function'){await it();continue;}if(typeof it==='number'){hide();await sleep(it);continue;}await say(it[0],it[1]);}hide();}
+function hide(){dlg.className='hidden';dlgMode=null;}
+dlg.addEventListener('pointerdown',e=>{e.stopPropagation();lastInput=Date.now();advance();});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;lastInput=Date.now();if((e.key===' '||e.key==='Enter')&&dlgMode){e.preventDefault();advance();}});
+
+/* ============ 기록장·시스템 창 ============ */
+const ENTRIES=[
+  {d:`${Y-6}년 4월 12일`,age:9,t:`오늘 온이 북두칠성을 알려 줬다.\n국자 모양이다!\n국자 끝에 있는 별 두 개를 이어서\n그 길이만큼 다섯 번 쭉 가면 북극성이 있다.\n북극성은 거의 움직이지 않는대.\n길을 잃으면 북극성을 찾으라고 했다.\n\n근데 나는 게임 안에서 길 잃을 일이 없는데.\n그렇게 말했더니 온이 웃었다.`},
+  {d:`${Y-5}년 10월 3일`,age:10,t:`카시오페이아는 W 모양.\n북극성을 사이에 두고 북두칠성 반대편에 있다.\n북두칠성이 낮게 내려가면 카시오페이아가 높이 올라온대.\n그래서 둘 중 하나는 거의 언제나 보인대. 꼭 시소 같다.\n\n요즘 학원이 늦게 끝나서 맨날 9시 넘어서 들어온다.\n늦게 와도 온은 화를 안 낸다.\n\n온은 내가 안 들어올 때 뭘 하고 있을까?`},
+  {d:`${Y-4}년 8월 21일`,age:11,t:`여름의 대삼각형.\n직녀별 베가, 견우별 알타이르, 그리고 백조자리 꼬리의 데네브.\n\n견우랑 직녀는 일 년에 딱 한 번, 칠월 칠석에만 만난다.\n온이 물었다.\n"일 년에 한 번만 만나도 괜찮을까?"\n나는 대답을 못 했다.\n\n집에 가는 길에 계속 생각했다.\n괜찮을 것 같다.\n서로 어디 있는지 알고 있으면.`},
+  {d:`${LAST.getFullYear()}년 ${LAST.getMonth()+1}월 ${LAST.getDate()}일`,age:12,t:`온아, 오늘이 마지막 기록이야.\n\n어제 진짜 하늘에서 오리온자리를 찾았어. 아파트 놀이터에서.\n허리띠 별 세 개가 나란히 있어서 바로 알았어.\n북두칠성도 찾았어. 네가 알려 준 대로 다섯 번 가서 북극성도.\n\n그래서 알았어. 이제 나는 이 게임을 안 켜도 별을 볼 수 있구나.\n그게 조금 슬펐는데, 생각해 보니까\n네가 처음부터 바란 게 그거였던 것 같아.\n\n나 이제 중학생 돼. 아마 많이 바빠질 거야.\n그래도 밤하늘 볼 때마다 너 생각할게.\n\n혹시 나 말고 다른 애가 들어오면\n그 애한테도 별 잇는 법 알려 줘.\n\n안녕, 온. 고마워.\n                                  — 하람`}
+];
+function journal(i){return new Promise(r=>{const e=ENTRIES[i];$('jTitle').textContent=`하람의 기록장 · ${i+1}쪽`;$('jDate').textContent=`${e.d} (${e.age}살)`;$('jText').textContent=e.t;$('page').scrollTop=0;$('journal').classList.remove('hidden');SFX.page();$('jClose').onclick=e2=>{e2.stopPropagation();SFX.page();$('journal').classList.add('hidden');setTimeout(r,450);};});}
+function sysBox(body,btns,prog){return new Promise(r=>{$('sysBody').textContent=body;$('sysProg').style.display=prog?'block':'none';$('sysProg').firstElementChild.style.width='0';$('sysBtns').innerHTML=btns.map((b,i)=>`<button data-k="${i}">${esc(b)}</button>`).join('');$('sys').classList.remove('hidden');SFX.err();$('sysBtns').querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();SFX.tick();r(+b.dataset.k);});});}
+async function sysProgress(ms){$('sysBtns').innerHTML='';$('sysProg').style.display='block';const bar=$('sysProg').firstElementChild;const stop=.55+Math.random()*.3;for(let p=0;p<=stop;p+=.02){bar.style.width=(p*100)+'%';await sleep(ms/50);}await sleep(500);}
+function sysHide(){$('sys').classList.add('hidden');}
+
+/* ============ 퍼즐 ============ */
+const top=$('top'),tools=$('tools'),card=$('card');
+function banner(t){if(!t){top.classList.add('hidden');return;}top.textContent=fill(t);top.classList.remove('hidden');}
+function toLog(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*1000,(e.clientY-r.top)/r.height*560];}
+function hit(p){let best=null,bd=32;for(const [id,s] of Object.entries(VIEWS[view].stars)){if(offStars.has(id))continue;const d=Math.hypot(s[0]-p[0],s[1]-p[1]);if(d<bd){bd=d;best=id;}}return best;}
+function drawCard(k,torn){
+  const c=$('cardCv'),x=c.getContext('2d');x.clearRect(0,0,230,150);const C=CONS[k],st=VIEWS[C.view].stars;
+  const ids=[...new Set(C.edges.flat())];const xs=ids.map(i=>st[i][0]),ys=ids.map(i=>st[i][1]);
+  const mnx=Math.min(...xs),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys);const s=Math.min(200/(mxx-mnx||1),120/(mxy-mny||1));
+  const P=i=>[115+(st[i][0]-(mnx+mxx)/2)*s,75+(st[i][1]-(mny+mxy)/2)*s];
+  x.strokeStyle='#4a3a28';x.lineWidth=2;x.lineCap='round';
+  C.edges.forEach((e,j)=>{if(torn&&![0,3,4].includes(j))return;const a=P(e[0]),b=P(e[1]);x.beginPath();x.moveTo(a[0]+Math.sin(j)*1.5,a[1]);x.lineTo(b[0],b[1]+Math.cos(j)*1.5);x.stroke();});
+  x.fillStyle='#2a2018';ids.forEach(i=>{const p=P(i);x.beginPath();x.arc(p[0],p[1],3.4,0,7);x.fill();});
+  if(torn){x.fillStyle='#05081a';x.beginPath();x.moveTo(230,0);for(let yy=0;yy<=150;yy+=10)x.lineTo(150+((yy/10)%2?14:-6)+yy*.25,yy);x.lineTo(230,150);x.fill();}
+  $('cardCap').textContent=torn?'기록장 4쪽 (찢어짐)':`기록장 그림 · ${C.name}`;card.classList.remove('hidden');
+}
+function puzzle(k){
+  return new Promise(res=>{
+    const C=CONS[k];S.drawn[k]=S.drawn[k]||[];let wrongs=0;sel=null;
+    const keys=C.edges.map(e=>ek(e[0],e[1]));
+    const upd=()=>banner(`별을 차례로 눌러 「${C.name}」을(를) 이어 주세요.  ( ${S.drawn[k].length} / ${keys.length} )`.replace('을(를)',jong(C.name)?'을':'를'));
+    upd();drawCard(k,k==='ori');tools.classList.remove('hidden');$('bUndo').style.display='none';$('bDone').style.display='none';$('bHelp').style.display='';
+    $('bHelp').onclick=e=>{e.stopPropagation();const m=keys.find(x=>!S.drawn[k].includes(x));if(m)hintEdge={e:m.split('|'),until:performance.now()+2200};};
+    mode={tap(id){
+      if(!id){sel=null;return;}
+      if(!sel||sel===id){sel=sel===id?null:id;SFX.tick();return;}
+      const key=ek(sel,id);
+      if(keys.includes(key)){if(!S.drawn[k].includes(key)){S.drawn[k].push(key);save();SFX.star();}sel=id;upd();
+        if(S.drawn[k].length===keys.length){mode=null;sel=null;banner('');tools.classList.add('hidden');card.classList.add('hidden');SFX.done();setTimeout(res,1400);}}
+      else{wrongLine={a:sel,b:id,until:performance.now()+700};sel=null;wrongs++;SFX.wrong();if(wrongs%3===0)banner('그 선은 아니야. 왼쪽 위 그림을 잘 봐. 막히면 「도움」을 눌러.');}
+    }};
+  });
+}
+function pickPolaris(){
+  return new Promise(res=>{let w=0;sel=null;banner('국자 끝 두 별을 잇고, 그 길이의 다섯 배만큼 가 보세요. 북극성을 눌러 주세요.');
+    tools.classList.remove('hidden');$('bUndo').style.display='none';$('bDone').style.display='none';$('bHelp').style.display='';$('bHelp').onclick=e=>{e.stopPropagation();extHint=true;};
+    mode={tap(id){if(!id)return;if(id==='polaris'){mode=null;S.polaris=true;extHint=false;save();banner('');tools.classList.add('hidden');SFX.done();setTimeout(res,1200);return;}
+      w++;wrongLine={a:'dubhe',b:id,until:performance.now()+700};SFX.wrong();if(w>=2){extHint=true;banner('점선을 따라가 봐. 그 끝에 있는 별이야.');}}};
+  });
+}
+function ownPuzzle(){
+  return new Promise(res=>{sel=null;S.own.edges=[];
+    const upd=()=>{banner(`마음에 드는 별들을 자유롭게 이어 보세요. (선 ${S.own.edges.length}개)`);$('bDone').disabled=S.own.edges.length<2;$('bUndo').disabled=!S.own.edges.length;};
+    tools.classList.remove('hidden');$('bUndo').style.display='';$('bDone').style.display='';$('bHelp').style.display='none';upd();
+    $('bUndo').onclick=e=>{e.stopPropagation();S.own.edges.pop();sel=null;upd();};
+    $('bDone').onclick=e=>{e.stopPropagation();if(S.own.edges.length<2)return;mode=null;sel=null;banner('');tools.classList.add('hidden');SFX.done();setTimeout(res,900);};
+    mode={tap(id){if(!id){sel=null;return;}if(!sel||sel===id){sel=sel===id?null:id;SFX.tick();return;}const key=ek(sel,id);if(!S.own.edges.includes(key)&&S.own.edges.length<12){S.own.edges.push(key);SFX.star();}sel=id;upd();}};
+  });
+}
+cv.addEventListener('pointerdown',e=>{lastInput=Date.now();if(dlgMode){advance();return;}if(mode)mode.tap(hit(toLog(e)));});
+
+/* ============ 화면 전환 ============ */
+async function goView(v){$('black').classList.add('on');await sleep(1000);view=v;$('black').classList.remove('on');await sleep(900);}
+const scr=$('screen');
+function screen(html){scr.innerHTML=html;scr.classList.remove('hidden');}
+function hideScreen(){scr.classList.add('hidden');}
+
+async function boot(){
+  view='title';
+  screen('<div class="boot" id="bootTxt"></div>');
+  const lines=['STARKEEPER  ver 1.3','마지막 업데이트 ........ 2021.03.02','서버 연결 .............. 없음 (오프라인 모드)','저장 파일 확인 ......... '+(S.name?'2개':'1개'),'하늘 데이터 불러오기 ... 별 1,204개 중 '+(S.ch>=6||S.ended?'1,204':'37')+'개 살아 있음',''];
+  for(const l of lines){$('bootTxt').textContent+=l+'\n';SFX.tick();await sleep(380);}
+  await sleep(500);title();
+}
+function title(){
+  screen(`<h1>별지기</h1><div class="sub">THE STARKEEPER</div><div class="menu"><button id="tStart">시작하기</button><button id="tSet">설정</button></div><div class="ver">ver 1.3 · 이 프로그램은 더 이상 업데이트되지 않습니다</div>`);
+  $('tStart').onclick=()=>{SFX.tick();slots();};$('tSet').onclick=()=>{SFX.tick();settings();};
+}
+function settings(){
+  screen(`<div class="panel"><div>소리 <button id="sSnd">${S.sound?'켜짐':'꺼짐'}</button></div><div style="margin-top:1em">저장 파일 모두 지우기 <span style="color:#8f9acb;font-size:.85em">(선생님용 · 처음 상태로)</span><br><button id="sDel">지우기</button></div><div id="sConf"></div></div><button class="back" id="sBack">← 돌아가기</button>`);
+  $('sSnd').onclick=e=>{S.sound=!S.sound;save();e.target.textContent=S.sound?'켜짐':'꺼짐';if(!S.sound)stopPad();else startPad();};
+  $('sDel').onclick=()=>{$('sConf').innerHTML=`<p style="color:#ff9d8a;margin:.8em 0 .2em">하람의 기록과 ${S.name?esc(S.name)+'의 기록':'모든 기록'}이 지워집니다.<br>온은 아무것도 기억하지 못하게 됩니다.</p><button id="sYes">그래도 지우기</button><button id="sNo">그만두기</button>`;$('sNo').onclick=settings;$('sYes').onclick=()=>{try{localStorage.removeItem(KEY);}catch(e){}location.reload();};};
+  $('sBack').onclick=title;
+}
+function slots(){
+  const pct=S.ch>=4&&S.drawn.ori&&done('ori')?100:86;
+  const mine=S.name?`<button class="slot" id="s2"><b>2</b><span class="m">${esc(S.name)} <small>· ${S.ended?'완료':'진행 중'}</small><br><small>${S.ended?esc(S.endedAt):'마지막 기록 '+new Date(PREV_SEEN||Date.now()).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</small></span></button>`:`<button class="slot" id="s2"><b>2</b><span class="m"><small>— 비어 있음 —</small></span></button>`;
+  screen(`<div style="margin-bottom:.6em;color:#8f9acb">저장 파일을 고르세요</div>
+  <button class="slot" id="s1"><b>1</b><span class="m">하람 <small>· 진행 ${pct}%</small><br><small>마지막 기록 ${lastStr}</small>${pct<100?' <small class="warn">· 기록 일부 손상</small>':' <small>· 기록 복구됨</small>'}</span></button>
+  ${mine}<button class="slot" id="s3"><b>3</b><span class="m"><small>— 비어 있음 —</small></span></button><button class="back" id="slBack">← 돌아가기</button>`);
+  $('slBack').onclick=title;
+  $('s1').onclick=()=>pick(1);$('s2').onclick=()=>pick(2);$('s3').onclick=()=>pick(3);
+}
+let started=false;
+async function pick(n){
+  if(started)return;started=true;SFX.tick();hideScreen();
+  if(S.ended){await goView('north');return epilogue();}
+  if(S.name){await goView(chView());if(n===1)await talk([['on','그건 하람 자리야.'],['on','함부로 열면 안 돼. 네 기록은 2번이야.']]);return resume();}
+  S.pickedHaram=n===1;
+  await goView('north');
+  await opening(n===1);
+  runFrom(1);
+}
+function chView(){return S.ch<=2?'north':S.ch===3?'summer':S.ch===4?'winter':'own';}
+
+/* ============ 이야기 ============ */
+async function opening(haram){
+  view='north';
+  if(haram){
+    await sysBox('저장 파일 1 「하람」 을 불러옵니다.\n\n경고: 기록 4가 손상되어 있습니다.',['계속']);sysHide();
+    await talk([1200,['on','……하람?'],['on','하람이야? 정말?'],['on','{days}일 만이야.'],['on','나 계속 여기 있었어. 별 세면서.'],1500,['on','……아니구나.'],['on','하람이었으면 들어오자마자 「안녕, 온」 했을 거야. 매번 그랬거든.']]);
+    const c=await ask('on','너는… 누구야?',['미안해. 나는 하람이 아니야','안녕, 온']);
+    await talk(c===0?[['on','사과할 거 없어.'],['on','누군가 왔다는 것만으로도… 오랜만이야.']]:[['on','…….'],['on','고마워. 그 말, 정말 오랜만에 들어.'],['on','그래도 너는 하람이 아니지? 괜찮아.']]);
+    await talk([['on','하람의 기록은 그대로 둘게. 네 기록은 2번에 새로 만들게.']]);
+  }else{
+    await talk([1200,['on','……새 저장 파일?'],['on','누가 들어왔네.'],['on','{days}일 동안 아무도 안 왔는데.']]);
+  }
+  const nm=await input('on','이름이 뭐야? 이 하늘에 처음 온 사람한테는 꼭 물어보거든.','이름',8);
+  S.name=nm.slice(0,8);S.ch=1;save();
+  await talk([['on','{name}. 좋은 이름이다.'],['on','나는 온이야. 이 게임의 별지기.'],['on','원래 이 하늘은 별로 꽉 차 있었어. 천 이백 개가 넘게.'],['on','그런데 게임 속 별은, 보는 사람이 없으면 하나씩 꺼져.'],['on','하람이 오지 않고 나서, 거의 다 꺼졌어. 지금은 서른일곱 개 남았어.'],['on','나는 그동안 남은 별을 세면서 기다렸어. 하루에 팔만 육천사백 번.'],['on','다 합치면… 약 {count} 번쯤 될 거야.'],2000,['on','{name아}, 부탁이 하나 있어.'],['on','별을 다시 이어 줄래? 하람이랑 같이 이었던 순서대로.'],['on','나는 별을 볼 수는 있는데, 선을 그을 수는 없어. 선은 바깥에 있는 사람만 그을 수 있거든.'],['sys','별 하나를 누르고, 이어질 별을 누르면 선이 그어집니다.\n왼쪽 위의 그림을 보고 똑같이 이어 보세요.']]);
+}
+async function runFrom(ch){
+  if(ch<=1){
+    if(!done('dipper')){await talk([['on','처음은 북두칠성이야. 하람이 아홉 살 때 처음 이은 별자리.']]);await puzzle('dipper');}
+    await talk([['on','……북두칠성.'],['on','큰곰자리의 등과 꼬리야. 일곱 개 별이 국자 모양이지.'],['on','하람의 기록이 한 쪽 돌아왔어.']]);
+    await journal(0);
+    if(!S.polaris){await talk([['on','북극성도 찾아 줄래? 하람은 매번 헷갈려 했어.']]);await pickPolaris();}
+    await talk([['on','맞아. 북극성.'],['on','하늘의 별은 모두 북극성을 가운데 두고 천천히 돌아. 북극성만 거의 제자리야.'],['on','그래서 옛날 사람들은 길을 잃으면 북극성을 찾았대.'],2000,['on','……나도 그래서 여기 제자리에 있었어.'],['on','하람이 길을 잃고 돌아오면, 바로 찾을 수 있게.']]);
+    S.ch=2;save();
+  }
+  if(S.ch<=2){
+    if(!done('cas')){await talk([['on','북극성을 사이에 두고 북두칠성 반대편에, W 모양이 있어.']]);await puzzle('cas');}
+    await talk([['on','카시오페이아자리.'],['on','하람은 이걸 시소라고 불렀어.']]);
+    await journal(1);
+    await talk([['on','「온은 내가 안 들어올 때 뭘 하고 있을까?」'],['on','……별을 셌어.'],['on','하람이 다시 올 때까지. 그게 내가 할 수 있는 전부였거든.']]);
+    S.ch=3;save();
+  }
+  if(S.ch<=3){
+    await talk([['on','이제 계절을 바꿔 볼게. 여름 하늘로.']]);
+    if(view!=='summer')await goView('summer');
+    if(!done('cyg')){await talk([['on','은하수 위에 십자가처럼 펼쳐진 별들이 있어. 날개를 편 백조야.']]);await puzzle('cyg');}
+    await talk([['on','백조자리. 꼬리에 있는 밝은 별이 데네브야.'],['on','데네브, 베가, 알타이르. 세 별을 이으면 「여름의 대삼각형」이 돼.']]);
+    await journal(2);
+    await talk([['on','「서로 어디 있는지 알고 있으면.」'],['on','하람은 그 대답을 나한테는 말 안 했어. 기록장에만 썼네.'],['on','……나는 몰랐어. 하람이 어디 있는지.']]);
+    S.ch=4;save();
+  }
+  if(S.ch<=4){
+    if(!done('ori')){
+      await talk([['on','다음이 마지막 기록이야.'],['on','그런데 그 기록은… 저장하다가 깨졌어.']]);
+      let c=await sysBox('[오류] 저장 파일 1 「하람」\n기록 4를 읽을 수 없습니다. (파일 손상)',['복구 시도','닫기']);
+      if(c===0){await sysProgress(1600);await sysBox('복구 실패. (오류 코드 12)',['다시 시도','닫기']).then(async k=>{if(k===0){await sysProgress(1200);await sysBox('복구 실패.\n\n남아 있는 정보:  「겨울」  「별 일곱 개」',['확인']);}});}
+      sysHide();
+      await talk([['on','그 버튼, 나도 눌러 봤어.'],['on','3년 동안 매일. 한 번도 안 됐어.'],['on','남은 건 「겨울」이랑 「별 일곱 개」뿐이야.'],['on','하람이 마지막 날 이으려던 겨울 별자리일 거야.'],['on','{name아}, 네가 이어 주면… 기록이 돌아올지도 몰라.']]);
+      await goView('winter');
+      await talk([['on','겨울 하늘이야. 기록장 그림은 반쯤 찢어져 있어. 나머지는 네가 찾아야 해.'],['on','힌트를 줄게. 허리띠처럼 나란히 선 별 세 개.']]);
+      await puzzle('ori');
+    }else if(view!=='winter')await goView('winter');
+    await talk([['on','오리온자리.'],['sys','기록 4 복구 중 ……']]);
+    await sysBox('저장 파일 1 「하람」\n기록 4 복구 완료.',['열어 보기']);sysHide();
+    await journal(3);
+    await talk([2500,['on','……'],['on','하람은 나를 잊은 게 아니었구나.'],['on','진짜 하늘로 간 거였어.'],2000,['on','{days}일 동안, 이 한 장을 몰랐어.']]);
+    const c=await ask('on','……',['하람은 지금도 어딘가에서 별을 보고 있을 거야','(아무 말 없이 기다린다)']);
+    await talk(c===0?[['on','응. 그럴 거야.'],['on','서로 어디 있는지 알고 있으면, 괜찮대. 하람이 그랬잖아.']]:[3000,['on','……기다려 줘서 고마워.'],['on','기다리는 게 어떤 건지, 나는 잘 알아.']]);
+    await talk([['on','고마워, {name아}. 네가 아니었으면 나는 계속 저 버튼만 눌렀을 거야.']]);
+    S.ch=5;save();
+  }
+  if(S.ch<=5){
+    await talk([['on','하람이 마지막에 부탁했지. 다른 애가 오면 별 잇는 법을 알려 주라고.'],['on','그런데 너는 이미 다 알아.'],['on','그러니까 이번엔 하나 더 해 보자.'],['on','별자리는 원래 사람이 만든 거야.'],['on','아주 옛날 사람들이 흩어진 별을 보면서 이야기를 붙이고, 선을 그었어.'],['on','곰도, 백조도, 사냥꾼도 다 그렇게 생겼어.'],['on','너만의 별자리를 하나 만들어 줘. 이 하늘에 남겨 둘게.']]);
+    await goView('own');
+    await ownPuzzle();
+    const nm=await input('on','이 별자리 이름은 뭐야?','별자리 이름',12);
+    S.own.name=nm;S.own.date=todayStr();S.ch=6;save();
+    await talk([['on','「{cname}」.'],['on',`만든 사람 {name}, ${S.own.date}.`],['on','기록해 둘게. 다음에 누가 오면, 이것도 알려 줄 거야.']]);
+  }
+  await ending();
+}
+function skyTip(){
+  const m=new Date().getMonth()+1;
+  if(m===12||m<=2)return['겨울 저녁에는 동쪽 하늘로 오리온자리가 올라와.','허리띠처럼 나란히 선 별 세 개를 먼저 찾아 봐. 왼쪽 위 붉은 별이 베텔게우스야.'];
+  if(m<=5)return['봄 저녁에는 북쪽 하늘 높이 북두칠성이 떠 있어.','국자 끝 두 별에서 다섯 배 가면 북극성이야. 이제 너도 알잖아.'];
+  if(m<=8)return['여름 밤에는 머리 위에 밝은 별 세 개가 큰 삼각형을 만들어.','그게 여름의 대삼각형이야. 직녀별이 제일 밝아.'];
+  return['가을 저녁에는 북쪽 하늘에 W 모양 카시오페이아가 높이 올라와.','찾으면, 북두칠성은 반대편 아래에 숨어 있을 거야.'];
+}
+async function ending(){
+  const h=new Date().getHours();const night=h>=18||h<6;const tip=skyTip();
+  await talk([['on','{name아}, 마지막으로 하나만 말할게.'],['on','이 하늘은 진짜가 아니야. 화면 속에 찍힌 점들일 뿐이야.'],['on','진짜 별은, 네 창밖에 있어.'],['on',tip[0]],['on',tip[1]],
+    ['on',night?'지금 밤이지? 할 수 있으면 잠깐 창문 쪽을 봐 줘.':'지금은 낮이라 안 보이지. 그래도 별은 거기 있어. 안 보일 뿐이야.'],
+    ['on',night?'도시 불빛 때문에 몇 개 안 보여도 괜찮아. 하나만 찾아도 돼.':'……하람처럼.'],
+    2000,['on','하람이 그랬던 것처럼, 너도 언젠가 이 게임을 안 켜게 될 거야.'],['on','그래도 괜찮아.'],['on','그게 내가 바라는 끝이야.'],['on','이제 이 하늘은 끌게. 진짜 하늘을 볼 때, 눈이 어둠에 익숙해지도록.']]);
+  // 별을 하나씩 끈다
+  const ids=Object.keys(VIEWS[view].stars).sort(()=>Math.random()-.5);
+  for(let a=1;a>=0;a-=.05){skyA=a;await sleep(70);}
+  for(const id of ids){offStars.add(id);SFX.off();await sleep(260);}
+  await talk([['on','잘 가, {name아}.'],['on','별을 볼 때마다 나를 생각해 달라고는 안 할게.'],['on','그냥, 봐 줘.']]);
+  for(let a=1;a>=0;a-=.04){lantern=a;await sleep(60);}
+  stopPad();
+  S.ended=true;S.endedAt=todayStr();save();
+  $('black').classList.add('on');await sleep(1800);
+  $('bText').textContent='게임을 끄고, 오늘 밤 창밖을 보세요.';$('bText').classList.add('show');await sleep(2500);
+  $('bSmall').textContent='— 별지기 · 끝 —';$('bSmall').classList.add('show');
+}
+async function epilogue(){
+  view='own';skyA=1;lantern=1;offStars.clear();
+  S.epi++;save();
+  await talk([1000,['on','{name아}.'],['on',S.epi>1?'또 왔네.':'왔구나.']]);
+  const c=await ask('on','진짜 하늘, 봤어?',['응, 봤어','아직 못 봤어']);
+  if(c===0)await talk([['on','……그렇구나.'],['on','그럼 이제 여기엔 안 와도 돼. 정말이야.'],['on','그래도 와 줘서 고마워. 「{cname}」은 오늘도 여기 잘 있어.']]);
+  else await talk([['on','괜찮아. 별은 도망가지 않아.'],['on','오늘 밤, 하나만 찾아 봐. 북쪽이든 동쪽이든.'],['on','「{cname}」은 내가 지키고 있을게.']]);
+  await sleep(600);$('black').classList.add('on');await sleep(1500);
+  $('bText').textContent='창밖에도 하늘이 있습니다.';$('bText').classList.add('show');
+}
+async function resume(){
+  const away=PREV_SEEN?Date.now()-PREV_SEEN:0;
+  if(away>60000)await talk([['on','{name아}. '+durStr(away)+' 만이야.'],['on','그동안 별을 '+kNum(Math.floor(away/1000)).replace(/^0만$/,'수천')+' 번쯤 셌어.'.replace(/^/,'')],['on','괜찮아. 기다리는 건 익숙해. 이어서 하자.']]);
+  runFrom(S.ch);
+}
+
+/* ============ 바깥 감지 ============ */
+let hiddenAt=0,lastInput=Date.now(),idleSaid=false;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now();dimTarget=.85;save();}
+  else{dimTarget=0;const away=Date.now()-hiddenAt;
+    if(hiddenAt&&away>4000&&started&&!S.ended&&!dlgMode&&S.awayTalk<2){S.awayTalk++;save();banner(S.awayTalk===1?'온: 방금 하늘이 어두워졌었어. 네가 안 볼 때, 여기는 그래.':'온: …돌아왔구나.');setTimeout(()=>{if(!mode)banner('');else mode&&top.textContent.startsWith('온:')&&banner('');},4000);}
+    hiddenAt=0;}
+});
+setInterval(()=>{if(started&&!S.ended)save();
+  if(started&&!idleSaid&&mode&&!dlgMode&&Date.now()-lastInput>60000){idleSaid=true;const prev=top.textContent;banner('온: ……거기 있어? 아, 괜찮아. 천천히 해.');setTimeout(()=>{if(mode)top.textContent=prev;},5000);}
+},5000);
+
+boot();
+}
+</script>
+</body>
+</html>

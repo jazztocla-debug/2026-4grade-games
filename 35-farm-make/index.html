@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>홍천 사계 농장</title>
+<meta name="claude:search" content="초등 4학년용 교과 통합 농사 로그라이트 게임. 홍천 밭에서 찰옥수수, 수라쌀, 사과, 잣, 6년근 인삼을 호미질 타이밍에 맞춰 계속 돌보아 수확량을 4분의 1 상자씩 늘리고, 상할 가능성이 커지기 전에 멈춰 거둔 뒤 장터 주문을 채운다. 밝은 들판 그림, 분수로 표시되는 수확량과 가능성 띠, 지구 열기 온도계와 이상 기후, 정령과 레벨, 수확물로 바꾸는 도구가 나오는 위험 감수형(푸시 유어 럭) 게임.">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* 한 화면 게임: 캔버스로 그린 1인칭 홍천 밭 위에 한지색 판 HUD. 둥근 제목 글씨, 옥수수 노랑 하나만 강하게. */
+:root{color-scheme:light;--bg:#20352a;--paper:#fff8e6;--ink:#2b2a22;--dim:#6d6a58;--line:#d9c99a;--corn:#f2b91e;--leaf:#2f8a48;--bad:#d2452f;--sky:#2f7fb8;--edge:#5b4a26;
+--disp:"Jua","Gowun Dodum",sans-serif;--body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);display:grid;place-items:center;padding:8px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:relative;width:min(100%,calc((100vh - 16px)*16/9),1280px);aspect-ratio:16/9;container-type:inline-size;border:3px solid #12201a;border-radius:12px;overflow:hidden;background:#9fd3ee}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ui,#book{position:absolute;inset:0;font-size:clamp(10px,1.7cqw,21px);line-height:1.45}
+#book{display:none}#book.on{display:block}
+.sheet{position:absolute;inset:0;background:#12201ab3;display:grid;place-items:center;padding:2cqw;overflow:auto}
+.paper{background:var(--paper);border:3px solid var(--edge);border-radius:1em;box-shadow:0 .5em 0 #0004;padding:1.5cqw 2cqw}
+.logo{font-family:var(--disp);font-size:8.5cqw;line-height:1.05;color:#fff;text-shadow:0 .45cqw 0 #1f5a33,0 0 3cqw #0006}
+.logo span{color:var(--corn)}
+.titlebox{text-align:center;display:grid;gap:1.2cqw;justify-items:center;max-width:80cqw}
+.titlebox p{margin:0;color:#fff;font-size:1.1em;text-shadow:0 1px 4px #000a}
+.row{display:flex;gap:1cqw;flex-wrap:wrap;align-items:center}
+.btn{font-family:var(--disp);font-size:1.4em;padding:.4em 1em;border-radius:.6em;border:3px solid var(--edge);background:#fff;box-shadow:0 .25em 0 var(--edge);transition:transform .06s}
+.btn:active:not(:disabled){transform:translateY(.2em);box-shadow:0 .05em 0 var(--edge)}
+.btn:disabled{filter:grayscale(1);opacity:.5;cursor:default}
+.btn.go{background:var(--corn)}
+.btn.small{font-size:.95em;padding:.25em .7em;border-width:2px;box-shadow:0 .2em 0 var(--edge)}
+details.t{font-size:.82em;color:#fff;text-align:left;max-width:72cqw;background:#0007;border-radius:.6em;padding:.4em .8em}
+details.t summary{cursor:pointer}details.t ul{margin:.4em 0;padding-left:1.2em}
+</style>
+<div id="stage">
+  <canvas id="cv" width="960" height="540"></canvas>
+  <div id="ui">
+    <div class="sheet" style="background:#12201a55"><div class="titlebox">
+      <div class="logo">홍천 <span>사계</span> 농장</div>
+      <p style="font-family:var(--disp);font-size:1.5em;color:#ffe07a">할머니의 밭과 여드레의 약속</p>
+      <p>호미질을 할수록 수확이 늘어납니다. 하지만 욕심내다 한 번 잘못하면 작물이 몽땅 상합니다.<br>해 질 녘, 거둔 것을 장터에 올려 오늘의 주문을 채우세요.</p>
+      <div class="row" style="justify-content:center"><button class="btn go" data-act="start">농사 시작</button><button class="btn" data-act="book">농부 수첩</button></div>
+      <details class="t"><summary>선생님께: 교과 연결과 진행 방법</summary><ul>
+        <li>수학: 돌볼 때마다 수확량이 4분의 1 상자 단위로 늘고, 그 덧셈이 대분수로 바로 보입니다(예: 1과 2/4 + 3/4 = 2와 1/4). 상할 가능성은 여덟 칸 띠와 분수(3/8)로, 계산대에서는 거둔 양을 모두 더한 식으로 보여 줍니다. 따로 푸는 문제는 없습니다.</li>
+        <li>사회: 기르는 일(생산)과 장터 주문(소비), 찾는 사람이 많은 작물의 값 오름, 홍천 장터와 서울 납품(지역 간 교류), 수확물과 도구를 맞바꾸는 선택.</li>
+        <li>과학: 지구 열기가 오를수록 이상 기후가 올 가능성이 커지고, 그날 날씨에 약한 작물은 상하기 쉽습니다. 열기를 낮추는 행동과 피해를 막는 시설을 고릅니다. 온도계는 우리 모두의 선택을 한데 모은 것으로 설명해 주세요.</li>
+        <li>이야기: 다친 할머니 대신 여드레 동안 밭을 맡아 장터 단골의 주문을 채웁니다. 계절마다 할머니의 쪽지가 나오고, 지구 열기에 따라 끝 이야기가 달라집니다. 「쉬운 판」은 주문이 4분의 1 적습니다. 수첩에 도장 아홉 개를 모을 수 있습니다.</li>
+        <li>여드레(사계절 이틀씩)를 버티면 끝납니다. 한 판에 25분쯤. 화면을 누르거나 스페이스 키로 호미질합니다. 정령과 도깨비는 지어낸 것입니다.</li></ul></details>
+    </div></div>
+  </div>
+  <div id="book"></div>
+</div>
+
+<style>
+.tag{background:var(--paper);border:2px solid var(--edge);border-radius:.6em;padding:.2em .65em;box-shadow:0 .2em 0 #0003;display:flex;align-items:center;gap:.45em;white-space:nowrap}
+.tag b{font-family:var(--disp);font-weight:400;font-size:1.2em}.tag small{color:var(--dim)}
+.hud{position:absolute;left:1cqw;right:1cqw;top:1cqw;display:flex;gap:.6cqw;align-items:stretch}
+.day{flex-direction:column;align-items:flex-start;gap:0;line-height:1.15}.day b{font-size:1.35em}
+.trib{flex:1;display:grid!important;gap:.15em;min-width:0;overflow:hidden}
+.trib .lab{display:flex;justify-content:space-between;gap:1em;font-size:.85em}
+.meter{height:.9em;background:#e7dcc0;border:2px solid var(--edge);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(#ffd76a,#f2a31e);transition:width .4s}.meter i.full{background:linear-gradient(#9fe0ad,#2f8a48)}
+.stamp{display:inline-block;width:1.15em;height:1.15em;border-radius:50%;background:#d2452f;border:2px solid #8f2a1a;margin:0 .06em;vertical-align:middle}
+.stamp.off{background:transparent;border:2px dashed #b9a788}
+.heat{display:flex;gap:2px;align-items:center}.heat i{width:.6em;height:1em;border-radius:.15em;background:#e7dcc0;border:1px solid #bfae80}
+.heat i.on{background:linear-gradient(#ffb04a,#e2472b);border-color:#a8321c}
+.fr{display:inline-grid;grid-template-rows:auto auto;text-align:center;vertical-align:middle;font-family:var(--disp);line-height:1.02;margin:0 .12em;font-size:.82em}
+.fr i{font-style:normal;padding:0 .2em}.fr i:first-child{border-bottom:.12em solid currentColor}
+.mx{font-family:var(--disp);white-space:nowrap}
+.msg{position:absolute;left:1cqw;top:8.6cqw;max-width:42cqw;background:var(--paper);border:2px solid var(--edge);border-left-width:.5em;border-radius:.6em;padding:.3em .8em;font-size:.95em;box-shadow:0 .2em 0 #0003}
+.msg.good{border-left-color:var(--leaf)}.msg.bad{border-left-color:var(--bad)}.msg.gold{border-left-color:var(--corn)}
+.valtag{position:absolute;left:1cqw;top:19cqw;font-family:var(--disp);font-size:3em;line-height:1.05;color:#fff;text-shadow:0 .08em 0 #1f5a33,0 0 .4em #0009;max-width:28cqw}
+.valtag small{display:block;font-family:var(--body);font-size:.3em;color:#fff;text-shadow:0 1px 3px #000}
+.grade{display:inline-block;font-size:.36em;padding:.05em .6em;border-radius:99px;background:var(--paper);color:var(--ink);border:2px solid var(--edge);vertical-align:middle;text-shadow:none}
+.panel{position:absolute;right:1cqw;top:8.6cqw;width:30cqw;display:grid;gap:.3em;font-size:.88em;padding:.5em .8em}
+.panel h3,.paper h3{margin:0;font-family:var(--disp);font-weight:400;font-size:1.25em;display:flex;justify-content:space-between;align-items:baseline;gap:.6em}
+.panel h3 small,.paper h3 small{font-family:var(--body);font-size:.65em;color:var(--dim)}
+.prob{width:100%;border-collapse:collapse}.prob td{padding:0}.prob td:last-child{text-align:right;font-size:1.5em}
+.prob .chg td:last-child{color:var(--leaf)}.prob .worse td:last-child{color:var(--bad)}
+.dot{display:inline-block;width:.8em;height:.8em;border-radius:.15em;margin-right:.4em;vertical-align:-.05em;border:1px solid #0005}
+.c-w{background:#bfe08a}.c-g{background:var(--corn)}.c-r{background:var(--bad)}
+.strip{display:grid;grid-template-columns:repeat(8,1fr);gap:.2em;height:1.6em}
+.strip i{border-radius:.2em;border:1px solid #0006;transition:transform .05s}
+.strip i.pt{transform:scale(1.2,1.45);outline:.2em solid #1a1a1a;z-index:1}
+.flames{display:flex;gap:.3em;align-items:center;font-size:.85em;color:var(--dim);white-space:nowrap}.flames span{white-space:normal;line-height:1.2}
+.pip{width:.9em;height:.9em;border-radius:50%;background:#e7dcc0;border:1px solid #bfae80}.pip.on{background:var(--corn);border-color:#a8760a;box-shadow:0 0 .5em var(--corn)}
+.rods{border-top:1px dashed var(--line);padding-top:.2em;line-height:1.25}
+.rods table{width:100%;border-collapse:collapse}.rods td:last-child{text-align:right;font-family:var(--disp);font-size:1.1em}
+.up{color:#1f7a3a}.down{color:var(--bad)}
+.bottom{position:absolute;left:1cqw;right:1cqw;bottom:1cqw;display:flex;gap:1cqw;align-items:flex-end;justify-content:space-between}
+.rack{display:flex;gap:.3em;flex-wrap:wrap;max-width:40cqw;align-items:center;font-size:.8em}
+.piece{padding:.05em .6em;border-radius:.5em;background:var(--paper);border:2px solid var(--edge)}
+.piece.x{border-color:var(--bad);color:var(--bad)}
+.seed{width:1.3em;height:1.3em;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#8a6a4a;border:2px solid #4a3620}
+.acts{display:flex;gap:1cqw}
+.skills{position:absolute;right:1cqw;bottom:7.4cqw;width:30cqw;display:grid;gap:.3em;font-size:.8em}
+.kirow{display:flex;gap:.35em;align-items:center;color:#fff;text-shadow:0 1px 3px #000}
+.kip{width:1em;height:1em;transform:rotate(45deg);background:#dfe9f2;border:1px solid #8aa;margin:0 .15em}
+.kip.on{background:radial-gradient(circle at 40% 40%,#fff,#58b6f0 60%,#1d5c96);border-color:#fff;box-shadow:0 0 .6em #58b6f0}
+.xp{flex:1;height:.5em;background:#0006;border:1px solid #fff8;border-radius:99px;overflow:hidden;margin-left:.6em}.xp i{display:block;height:100%;background:#bff0c8}
+.skrow{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em}
+.sk{border-radius:.5em;padding:.2em .2em;background:#e8f4ff;border:2px solid #1d5c96;box-shadow:0 .2em 0 #1d5c96;line-height:1.2}
+.sk b{display:block;font-family:var(--disp);font-weight:400;font-size:1.1em}.sk small{color:#3a5a78;font-size:.8em}
+.sk:disabled{filter:grayscale(1);opacity:.55;cursor:default}.sk.on{background:#bfe4ff;opacity:1;filter:none}
+.pick{position:absolute;left:1cqw;right:1cqw;bottom:1cqw;display:grid;gap:.6cqw}
+.pick h3{margin:0;font-family:var(--disp);font-weight:400;font-size:1.5em;color:#fff;text-shadow:0 2px 4px #000a}
+.pick h3 small{font-family:var(--body);font-size:.6em;margin-left:.6em}
+.cards{display:grid;gap:.7cqw}.c4{grid-template-columns:repeat(4,1fr)}.c3{grid-template-columns:repeat(3,1fr)}.c2{grid-template-columns:repeat(2,1fr)}.c5{grid-template-columns:repeat(5,1fr)}
+.card{background:var(--paper);border:3px solid var(--edge);border-radius:.7em;padding:.4em .7em;display:grid;gap:.1em;align-content:start;text-align:left;box-shadow:0 .25em 0 var(--edge);font-size:.9em;line-height:1.3}
+button.card:active:not(:disabled){transform:translateY(.15em);box-shadow:0 .08em 0 var(--edge)}
+button.card:disabled{opacity:.5;cursor:default}
+.card b{font-family:var(--disp);font-weight:400;font-size:1.3em}
+.card small{color:var(--dim)}
+.card.own{border-color:var(--leaf)}
+.paper h2{margin:0;font-family:var(--disp);font-weight:400;font-size:2.2em;line-height:1.15}
+.paper h2 small{display:block;font-family:var(--body);font-size:.4em;color:var(--leaf);letter-spacing:.08em}
+.paper p{margin:0}
+.tale{border-left:.3em solid var(--corn);padding-left:.8em}
+.note{color:var(--dim);font-size:.86em}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:.7cqw}
+.facts div{background:#fff;border:2px solid var(--line);border-radius:.6em;padding:.3em .6em}
+.facts b{display:block;font-family:var(--disp);font-weight:400;font-size:1.4em;color:var(--leaf);line-height:1.2}
+.facts small{color:var(--dim)}
+.counter{width:min(100%,95cqw);display:grid;grid-template-columns:24cqw 1fr;gap:1.2cqw;align-items:start}
+.stall{height:28cqw;border-radius:1em;background:linear-gradient(#ffe2ae,#f0a65a);border:3px solid var(--edge);position:relative;overflow:hidden}
+.stall svg{position:absolute;left:50%;bottom:0;width:90%;transform:translateX(-50%)}
+.stall.angry{animation:rage .5s 3}@keyframes rage{50%{background:#e2472b}}
+.say{background:var(--paper);border:2px solid var(--edge);border-radius:.8em;padding:.4em .8em;font-size:.95em}
+.col{display:grid;gap:.8cqw}
+.table{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;min-height:2.2em}
+.sumline{font-size:1.15em;display:flex;flex-wrap:wrap;align-items:center;gap:.2em;background:#fff;border:2px dashed var(--line);border-radius:.6em;padding:.2em .7em}
+.big{font-family:var(--disp);font-size:3.6em;line-height:1.05;color:var(--leaf)}
+ol.think{margin:0;padding-left:1.3em;font-size:.92em}
+.sw{display:inline-block;width:.9em;height:.9em;border-radius:.2em;margin-right:.35em;vertical-align:-.08em;border:1px solid #0005}
+.rotate{display:none;position:fixed;inset:auto 8px 8px 8px;text-align:center;color:#cfe;font-size:13px}
+@media (max-width:560px) and (orientation:portrait){.rotate{display:block}}
+</style>
+<div class="rotate">화면을 가로로 돌리면 더 크게 보입니다.</div>
+
+<script>
+/* ================= 자료 ================= */
+const QS=[0,2,4,7,11,16,22,30,40,52,66];            // 돌본 횟수별 수확량(4분의 1 상자 몇 개)
+const TAX=[7,11, 30,44, 72,96, 140,180];
+const RM=[1,1,2,2,3,3,4,4];
+const SEASON=['봄','봄','여름','여름','가을','가을','겨울','겨울'];
+const GRADES=['보통','좋음','으뜸','풍작'];
+const CROPS={
+ corn:{name:'찰옥수수',col:'#f2b91e',price:4,risk:0,great:0,fact:'홍천은 찰옥수수가 많이 나는 곳입니다. 낮과 밤의 기온 차가 커서 옥수수가 달고 쫀득합니다. 옥수수를 연구하는 옥수수연구소도 홍천에 있습니다.',weak:'가뭄과 폭염에 약함'},
+ rice:{name:'수라쌀',col:'#9fcf5a',price:4,risk:0,great:1,fact:'홍천강 맑은 물과 넓은 들에서 자란 홍천 쌀은 수라쌀이라는 이름으로 팔립니다.',weak:'가뭄과 큰비, 해충에 약함'},
+ apple:{name:'사과',col:'#e2472b',price:8,risk:1,great:1,fact:'예전에는 사과가 남쪽 지방에서 많이 났습니다. 날씨가 따뜻해지면서 사과 기르는 곳이 북쪽으로 올라와, 이제 홍천에서도 사과 축제를 엽니다.',weak:'늦서리와 폭염에 약함'},
+ pine:{name:'잣',col:'#2f6b3f',price:8,risk:2,great:0,fact:'홍천은 우리나라에서 잣이 많이 나기로 손꼽히는 곳입니다. 잣나무 숲이 넓고, 잣을 까서 파는 공장도 여러 곳 있습니다.',weak:'더위와 해충에 약함'},
+ ginseng:{name:'6년근 인삼',col:'#b0763e',price:12,risk:3,great:1,fact:'홍천의 6년근 인삼은 이름난 특산물입니다. 인삼은 햇빛을 가리는 해가림 지붕 아래에서 여러 해를 기릅니다.',weak:'폭염과 큰비에 약함'}
+};
+const CK=Object.keys(CROPS);
+const WEATHER={
+ sunny:{name:'알맞은 날씨',txt:'햇볕과 비가 알맞습니다. 옥수수가 잘 여뭅니다.',hit:[],def:null},
+ heat:{name:'폭염',txt:'한낮 무더위가 이어집니다.',hit:['corn','apple','pine','ginseng'],def:'shade'},
+ drought:{name:'가뭄',txt:'비가 오지 않아 땅이 갈라집니다.',hit:['corn','rice'],def:'pond'},
+ flood:{name:'집중 호우',txt:'짧은 시간에 큰비가 쏟아집니다.',hit:['rice','corn','ginseng'],def:'drain'},
+ frost:{name:'늦서리',txt:'일찍 핀 꽃 위로 갑자기 서리가 내립니다.',hit:['apple'],def:'fan'},
+ pest:{name:'해충 떼',txt:'따뜻한 겨울을 난 벌레가 몰려옵니다.',hit:['pine','rice'],def:'trap'}
+};
+const TOOLS={
+ compost:{name:'좋은 거름',cost:1,max:1,desc:'새 작물의 상할 가능성이 8분의 1 낮게 시작합니다.'},
+ bees:{name:'꿀벌 통',cost:1,max:2,desc:'풍작 칸이 하나 늘어납니다.'},
+ ugly:{name:'못난이 장터',cost:1,max:2,desc:'작물이 상해도 그때 거둘 양의 4분의 1을 건집니다.'},
+ seedling:{name:'튼튼한 모종',cost:1,max:1,desc:'새 작물의 첫 호미질은 상하지 않습니다.'},
+ hoe:{name:'손에 익은 호미',cost:1,max:2,desc:'타이밍 막대의 정확 구간이 넓어집니다.'},
+ cover:{name:'비닐 덮개',cost:2,max:1,desc:'하루에 한 번, 상할 작물을 되살립니다.'},
+ seeds:{name:'좋은 씨앗',cost:2,max:2,desc:'거둔 작물 값이 5분의 1만큼 더 붙습니다.'},
+ land:{name:'밭 넓히기',cost:2,max:1,desc:'날마다 모종을 하나 더 받습니다.'},
+ drum:{name:'풍물 북',cost:2,max:1,desc:'신바람 구슬 세 개만 채워도 신바람이 납니다.'},
+ news:{name:'장터 소식지',cost:1,max:1,desc:'찾는 사람이 많은 작물 값이 1.5배가 아니라 2배가 됩니다.'}
+};
+const ECO={
+ shade:{name:'차광막',cost:1,max:1,desc:'폭염이 와도 작물이 더 상하지 않습니다.'},
+ pond:{name:'둠벙(물 저장 못)',cost:1,max:1,desc:'가뭄이 와도 작물이 더 상하지 않습니다.'},
+ drain:{name:'배수로',cost:1,max:1,desc:'큰비가 와도 작물이 더 상하지 않습니다.'},
+ fan:{name:'서리 막이 바람개비',cost:1,max:1,desc:'늦서리가 와도 사과가 더 상하지 않습니다.'},
+ trap:{name:'해충 덫',cost:1,max:1,desc:'해충 떼가 와도 작물이 더 상하지 않습니다.'},
+ tree:{name:'나무 심기',cost:1,max:3,desc:'지구 열기가 곧바로 한 칸 내려갑니다.'},
+ solar:{name:'태양광 지붕',cost:2,max:1,desc:'이틀마다 오르던 지구 열기가 오르지 않습니다.'}
+};
+const ALLT=Object.assign({},TOOLS,ECO);
+const SPIRITS={
+ water:{name:'여울이',who:'홍천강 물의 정령',col:'#2f7fb8',desc:'이상 기후가 와도 상할 가능성이 8분의 1만 늘어납니다.'},
+ forest:{name:'솔바람',who:'잣나무 숲의 정령',col:'#2f6b3f',desc:'잣과 인삼에 풍작 칸이 하나씩 늘어납니다.'},
+ sun:{name:'볕뉘',who:'가을 햇살의 정령',col:'#e08a1c',desc:'날마다 기운이 2 더 차고, 신바람 구슬이 하나 덜 필요합니다.'},
+ wind:{name:'하늬',who:'산바람의 정령',col:'#7a6fc0',desc:'하루에 한 번 상할 작물을 지켜 주고, 열기를 낮출 때 한 칸 더 내려갑니다.'}
+};
+const SKILLS={
+ power:{name:'거름',cost:1,lv:1,desc:'이번 호미질이 성공하면 한 단계 더 자랍니다.'},
+ calm:{name:'숨 고르기',cost:1,lv:2,desc:'이번 호미질 동안 표시가 느리게 움직입니다.'},
+ prop:{name:'지지대',cost:2,lv:3,desc:'이 작물의 상할 가능성을 8분의 2 낮춥니다.'},
+ rain:{name:'단비',cost:3,lv:5,desc:'곧바로 신바람이 나서 이번 한 번은 상하지 않습니다.'}
+};
+const STATS={pow:{name:'일솜씨',desc:'거둔 작물 값이 10분의 1만큼 더 붙습니다.'},eye:{name:'눈썰미',desc:'타이밍 막대의 정확 구간이 넓어집니다.'},ki:{name:'기운',desc:'기운을 하나 더 담을 수 있습니다.'}};
+const SAY={wait:['"할머니 단골들이 기다린단다. 거둔 것 좀 올려 보렴."','"오늘은 어디에 낼 테냐? 네가 정하렴."','"홍천 것이라면 다들 믿고 사 가지."'],ok:['"주문을 다 채웠구나! 남는 건 네 몫이다."','"할머니 솜씨를 꼭 닮았네."'],no:['"모자라는구나. 단골 한 분이 발길을 돌렸단다."','"괜찮다, 내일 더 잘하면 되지. 하지만 단골은 기다려 주지 않는단다."']};
+const BADGES={
+ great:{name:'첫 풍작',how:'풍작 칸에 처음 멈춤'},bumper:{name:'끈기 농부',how:'한 작물을 일곱 번 넘게 돌보아 거둠'},ten:{name:'열 상자',how:'한 번에 10상자 넘게 거둠'},
+ five:{name:'홍천 오총사',how:'한 판에서 다섯 특산물을 모두 거둠'},sharp:{name:'매의 눈',how:'정확한 호미질을 다섯 번 잇달아 함'},imp:{name:'씨름 장사',how:'도깨비와 씨름해서 이김'},
+ ready:{name:'든든한 대비',how:'기후 대비 시설을 세 가지 갖춤'},clear:{name:'약속을 지킨 농부',how:'여드레를 모두 버팀'},cool:{name:'맑은 홍천',how:'지구 열기 3칸 이하로 여드레를 마침'}
+};
+const LETTER={
+ 봄:'얘야, 밭은 정직하단다. 돌본 만큼 내어 주지만 욕심을 부리면 다 잃기도 해. 멈출 때를 아는 것도 농사란다.',
+ 여름:'요즘 여름은 내가 젊을 때와 다르구나. 비가 한꺼번에 쏟아지고 볕은 더 따갑지. 날씨를 먼저 보고 무엇을 심을지 정하거라.',
+ 가을:'가을 장터는 일 년 가운데 가장 북적인단다. 사람들이 무엇을 찾는지 귀를 열어 두렴. 찾는 사람이 많은 것이 값도 좋단다.',
+ 겨울:'어느새 겨울이구나. 내일은 장터 큰잔치란다. 가까운 이웃에게 팔지, 멀리 서울로 보낼지는 네가 정하렴. 어느 쪽이든 까닭이 있으면 된다.'
+};
+/* ================= 분수와 저장 ================= */
+const fr=(n,d)=>`<span class="fr num"><i>${n}</i><i>${d}</i></span>`;
+function mx(q){const w=Math.floor(q/4),r=q%4;return `<span class="mx num">${w||!r?w:''}${r?fr(r,4):''}</span>`}
+const man=n=>`${Math.round(n).toLocaleString('ko-KR')}만 원`;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let B={};try{B=JSON.parse(localStorage.getItem('hc-farm-book-v2')||'{}')||{}}catch(e){B={}}
+function note(k,v){if(v===undefined)B[k]=(B[k]||0)+1;else B[k]=Math.max(B[k]||0,v);try{localStorage.setItem('hc-farm-book-v2',JSON.stringify(B))}catch(e){}}
+function badge(k){if(!S.got||S.got[k])return;S.got[k]=1;S.badgeQ.push(k);note('bd_'+k,1)}
+/* ================= 규칙 ================= */
+let S={screen:'title'};
+let busy=false,aimPhase=0,ptCell=-1,bookOpen=false;
+const own=k=>S.tools[k]||0;
+const need=()=>Math.max(2,4-own('drum')-(S.spirit==='sun'?1:0));
+const maxKi=()=>3+S.st.ki;
+const needXp=l=>10+10*l;
+function gainXp(n){S.xp+=n;while(S.xp>=needXp(S.lv)){S.xp-=needXp(S.lv);S.lv++;S.pts++;S.lvUp=true}}
+function addHeat(n){if(n<0&&S.spirit==='wind')n-=1;S.heat=Math.max(0,Math.min(8,S.heat+n))}
+const rackSum=()=>S.rack.reduce((a,p)=>a+p.v,0);
+const rackQ=()=>S.rack.reduce((a,p)=>a+p.q,0);
+const taxOf=dd=>Math.round(TAX[dd]*(S.easy?.75:1));
+const tax=()=>taxOf(S.day);
+function mk(id){let m=id===S.market.up?(own('news')?2:1.5):id===S.market.down?.75:1;if(id==='apple'&&S.heat>=3&&S.heat<=5)m*=1.25;return m}
+const qty=step=>QS[Math.min(10,Math.max(0,step))]*RM[S.day];
+function val(step,id){id=id||S.crop;return Math.round(qty(step)*CROPS[id].price/4*mk(id)*(1+.2*own('seeds')+.1*S.st.pow))}
+const gradeOf=s=>s<=2?0:s<=4?1:s<=6?2:3;
+function newGame(){S={screen:'story',easy:false,kinds:{},pstreak:0,got:{},badgeQ:[],spirit:null,lv:1,xp:0,pts:0,st:{pow:0,eye:0,ki:0},ki:0,buff:{},day:0,stamps:3,wealth:0,heat:2,tools:{},made:0,broken:0,best:0,bestName:'',boxes:0,perfect:0,hits:0,rack:[],log:[]}}
+function pickSpirit(k){S.spirit=k;startDay()}
+function startDay(){
+ S.mats=(S.day<2?3:4)+own('land')+(S.bonusMat||0);S.bonusMat=0;S.rack=[];S.log=[];S.result=null;S.save=own('cover')+(S.spirit==='wind'?1:0);S.ki=maxKi()+(S.spirit==='sun'?2:0);S.buff={};S.imp=null;
+ const bad=Math.random()*8<S.heat;S.weather=bad?shuffle(['heat','drought','flood','frost','pest'])[0]:'sunny';note('wx_'+S.weather);
+ const a=shuffle(CK.slice());S.offerCrops=a.slice(0,3);S.market={up:a[0],down:a[1]};
+ S.phase='pick';S.crop=null;S.step=0;S.msg='';S.msgType='';S.view=null;S.screen=(S.day%2===0)?'season':'imp';
+}
+function wxAdd(id){const w=WEATHER[S.weather];if(!w.hit.includes(id)||own(w.def))return 0;return S.spirit==='water'?1:2}
+function climAdd(id){return ((id==='pine'||id==='ginseng')&&S.heat>=6?1:0)+(id==='apple'&&S.heat>=7?1:0)}
+function startRisk(id){return Math.max(0,CROPS[id].risk-own('compost'))+wxAdd(id)+climAdd(id)}
+function startGreat(id){return Math.min(4,CROPS[id].great+own('bees')+(S.spirit==='forest'&&(id==='pine'||id==='ginseng')?1:0)+(S.weather==='sunny'&&id==='corn'?1:0))}
+function choose(id){
+ S.crop=id;S.step=0;S.g=startGreat(id);S.f=Math.min(8-S.g,startRisk(id));S.gauge=0;S.sure=!!own('seedling');S.phase='aim';S.done=null;S.view=null;S.buff={};
+ S.msg=S.sure?'튼튼한 모종이라 첫 호미질은 상하지 않습니다.':'표시가 가운데 밝은 칸에 올 때 호미질하세요.';S.msgType='';aimPhase=Math.random()*6;
+}
+function comp(){const g=S.g,f=S.sure?0:S.f;return {s:8-f-g,g,f}}
+function zone(){const z=(.085+.035*own('hoe')+.02*S.st.eye)*Math.max(.55,1-.06*S.step);return {p:z,o:z*2.6}}
+function judge(pos){const x=Math.abs(pos-.5),z=zone();return x<=z.p?'perfect':x<=z.o?'ok':'miss'}
+function rollStrike(tm){
+ const g=S.g,adj=tm==='perfect'?-1:tm==='miss'?1:0,f=S.sure?0:Math.max(0,Math.min(8-g,S.f+adj)),s=8-f-g,cell=Math.floor(Math.random()*8);
+ return {s,g,f,cell,tm,out:cell<s?'w':cell<s+g?'g':'r'};
+}
+function applyRes(r){
+ const wasSure=S.sure,c=CROPS[S.crop];S.hits++;const pw=S.buff.power?1:0;S.buff={};if(r.tm==='perfect'){S.perfect++;S.pstreak=(S.pstreak||0)+1;if(S.pstreak>=5)badge('sharp');if(S.ki<maxKi())S.ki++}else S.pstreak=0;
+ if(r.out==='r'){
+  if(S.save>0){S.save--;S.msg='시들던 잎이 다시 살아났습니다. 오늘은 더 되살릴 수 없습니다.';S.msgType='gold';return 'saved'}
+  const lostQ=qty(S.step),keepQ=Math.floor(lostQ*own('ugly')/4),keep=Math.round(val(S.step)*own('ugly')/4);
+  S.mats--;S.broken++;S.log.push({q:keepQ,x:true});if(keepQ>0)S.rack.push({v:keep,q:keepQ,scrap:true,id:S.crop});
+  S.done={type:'broken'};S.phase='done';S.msg=`${mx(lostQ)} 상자가 될 ${c.name}이(가) 몽땅 상했습니다.`+(keepQ?` 못난이 ${mx(keepQ)} 상자를 건졌습니다.`:'');S.msgType='bad';return 'broken';
+ }
+ const before=qty(S.step);S.step=Math.min(10,S.step+(r.out==='g'?2:1)+pw);const after=qty(S.step);
+ gainXp((r.out==='g'?2:1)+(r.tm==='perfect'?1:0));if(r.out==='g')badge('great');S.f=Math.min(8-S.g,S.f+1);
+ S.msg=(pw?'거름 효과! ':'')+(r.out==='g'?'풍작! ':'쑥쑥. ')+`${before?mx(before)+' + ':''}${mx(after-before)} = <b>${mx(after)} 상자</b>. 상할 가능성이 8분의 1 늘었습니다.`;S.msgType=r.out==='g'?'gold':'good';
+ if(wasSure){S.sure=false;S.gauge=0}
+ else{S.gauge+=r.tm==='perfect'?2:1;if(S.gauge>=need()){S.sure=true;S.gauge=0;S.msg+=' 신바람이 났습니다! 다음 한 번은 상하지 않습니다.'}}
+ if(S.day===0&&S.hits===1)S.msg+=' <b>더 돌보면 양이 늘지만 붉은 칸도 늘어납니다. 멈추고 싶으면 「여기서 거두기」를 누르세요.</b>';
+ if(S.step>=10)finish(true);
+ return r.out==='g'?'great':'ok';
+}
+function finish(auto){
+ if(busy||S.phase!=='aim'||S.step<=0)return;
+ const v=val(S.step),q=qty(S.step),g=gradeOf(S.step),c=CROPS[S.crop];S.mats--;S.made++;S.boxes+=q;if(v>S.best){S.best=v;S.bestName=c.name}
+ S.rack.push({v,q,id:S.crop,g});S.log.push({q,g});gainXp(g+1);S.kinds[S.crop]=1;if(Object.keys(S.kinds).length>=5)badge('five');if(S.step>=7)badge('bumper');if(q>=40)badge('ten');note('crop_'+S.crop);note('best_'+S.crop,q);
+ S.done={type:'made'};S.phase='done';S.msg=(auto===true?'더 자랄 수 없을 만큼 자랐습니다. ':'')+`${c.name} ${mx(q)} 상자를 거두었습니다. 값은 ${man(v)}.`;S.msgType='good';
+}
+function useSkill(k){
+ const K=SKILLS[k];if(busy||S.screen!=='forge'||S.phase!=='aim'||S.lv<K.lv||S.ki<K.cost)return false;
+ if(k==='power'){if(S.buff.power)return false;S.buff.power=true}
+ else if(k==='calm'){if(S.buff.calm)return false;S.buff.calm=true}
+ else if(k==='prop'){if(S.f<=0||S.sure)return false;S.f=Math.max(0,S.f-2)}
+ else if(k==='rain'){if(S.sure)return false;S.sure=true;S.gauge=0}
+ S.ki-=K.cost;S.msg=`${K.name}! ${K.desc}`;S.msgType='gold';return true;
+}
+function addStat(k){if(S.pts<=0)return;S.pts--;S.st[k]++;if(k==='ki')S.ki++}
+function impBet(yes){if(S.imp)return;if(!yes){S.imp={skip:true};return}const cell=Math.floor(Math.random()*8),win=cell<4;if(win){S.mats+=2;badge('imp')}else S.mats=Math.max(1,S.mats-1);S.imp={win,cell}}
+function next(){if(S.mats>0){S.phase='pick';S.crop=null;S.done=null;S.step=0;S.msg='';S.view=null}else openCounter()}
+function openCounter(){
+ const a=shuffle(Object.keys(TOOLS).filter(k=>own(k)<TOOLS[k].max)).slice(0,2),b=shuffle(Object.keys(ECO).filter(k=>own(k)<ECO[k].max)).slice(0,2);
+ S.offer=a.concat(b);S.result=null;S.say=SAY.wait[S.day%3];S.screen='counter';
+}
+function buy(k){
+ const T=ALLT[k];if(S.result||own(k)>=T.max||S.rack.length<T.cost)return false;
+ S.rack.sort((a,b)=>a.v-b.v);S.rack.splice(0,T.cost);S.tools[k]=own(k)+1;if(k==='tree')addHeat(-1);if(Object.keys(S.tools).filter(x=>ECO[x]).length>=3)badge('ready');
+ S.offer=S.offer.filter(x=>x!==k||own(k)<T.max);return true;
+}
+function ring(ch){
+ if(S.result)return;const t=tax(),m=ch==='seoul'?1.25:1,sum=Math.round(rackSum()*m),q=rackQ(),ok=sum>=t;
+ if(ch==='seoul')addHeat(1);
+ if(ok)S.wealth+=sum-t;else S.stamps--;
+ S.result={ok,sum,tax:t,over:sum-t,q,ch};S.rack=[];S.say=(ok?SAY.ok:SAY.no)[S.day%2];
+ if(S.day%2===1&&!own('solar')){addHeat(1);S.result.warm=true}
+}
+function afterRing(){if(S.stamps<=0||S.day>=7){if(S.stamps>0){badge('clear');if(S.heat<=3)badge('cool')}S.screen='end';note('best',score());return}S.day++;startDay()}
+const score=()=>S.wealth+S.stamps*30+(8-S.heat)*10;
+
+/* ================= 소리 ================= */
+let AC=null,mute=false;
+function ac(){if(mute)return null;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function tone(f,dd,type,vol,when){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(when||0);o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.0001,t+dd);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dd)}
+function noise(dd,vol,fq){const a=ac();if(!a)return;const n=a.sampleRate*dd,b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=fq||700;s.buffer=b;g.gain.value=vol||.3;s.connect(f).connect(g).connect(a.destination);s.start()}
+const sfx={dig(p){noise(.12,.4,p?1400:700);tone(p?300:180,.08,'square',.05)},tick(){tone(1300,.03,'square',.04)},good(){tone(660,.12,'triangle',.15,.05);tone(990,.2,'triangle',.15,.15)},
+ gold(){[784,988,1175,1568].forEach((f,i)=>tone(f,.25,'triangle',.15,i*.07))},wilt(){tone(330,.25,'sawtooth',.1);tone(220,.4,'sawtooth',.1,.2);tone(147,.6,'sawtooth',.1,.45)},
+ done(){tone(523,.15,'triangle',.15);tone(784,.3,'triangle',.15,.1)},bell(){tone(880,1.4,'sine',.22);tone(1320,1,'sine',.1)},fail(){tone(196,.5,'sawtooth',.12);tone(147,.8,'sawtooth',.12,.25)},buy(){tone(1200,.08,'square',.07);tone(1600,.12,'square',.07,.07)}};
+
+/* ================= 그림 ================= */
+const cv=document.getElementById('cv'),cx=cv&&cv.getContext?cv.getContext('2d'):null,W=960,H=540,AX=380,GY=430;
+let FX={parts:[],texts:[],shake:0,hamT:-1,wiltT:0};
+function puff(n,x,y,col){for(let i=0;i<n;i++){const a=-Math.PI*Math.random(),v=80+Math.random()*300;FX.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,l:.4+Math.random()*.5,c:col,s:3+Math.random()*4})}}
+function ftext(t,col,big,dy){FX.texts.push({t,x:AX,y:180+(dy||0),l:1.3,c:col,big})}
+function plant(k,st,wilt,tt,glow){
+ const c=CROPS[k],g=Math.min(10,st),sw=Math.sin(tt*2)*3,leaf=wilt?'#8a7a4a':'#2f8a48',col=wilt?'#6b5a3a':c.col;
+ cx.save();cx.translate(AX,GY);if(wilt)cx.rotate(.18);
+ if(glow){cx.shadowColor='#ffe07a';cx.shadowBlur=30}
+ if(k==='corn'){const h=50+g*20;cx.strokeStyle=leaf;cx.lineWidth=10;cx.lineCap='round';cx.beginPath();cx.moveTo(0,0);cx.quadraticCurveTo(sw,-h/2,sw*1.5,-h);cx.stroke();
+  cx.lineWidth=7;for(let i=0;i<2+g/2;i++){const y=-20-i*(h-30)/(2+g/2),d=i%2?1:-1;cx.beginPath();cx.moveTo(sw*.5,y);cx.quadraticCurveTo(d*40,y-25,d*(60+g*3),y+5);cx.stroke()}
+  cx.fillStyle=col;for(let i=0;i<Math.ceil(g/2);i++){const y=-40-i*(h-60)/5,d=i%2?-1:1;cx.beginPath();cx.ellipse(d*16+sw*.5,y,9,24,d*.3,0,7);cx.fill()}}
+ else if(k==='rice'){cx.lineCap='round';for(let b=-6;b<=6;b++){const h=40+g*13+((b*7)%11);cx.strokeStyle=leaf;cx.lineWidth=5;cx.beginPath();cx.moveTo(b*9,0);cx.quadraticCurveTo(b*12+sw,-h*.6,b*17+sw*2,-h);cx.stroke();
+   if(g>=2){cx.strokeStyle=col;cx.lineWidth=4+g*.4;cx.beginPath();cx.moveTo(b*17+sw*2,-h);cx.quadraticCurveTo(b*19+sw*2,-h-6,b*22+sw*2+6,-h+10+g);cx.stroke()}}}
+ else if(k==='apple'){const r=40+g*9;cx.fillStyle=wilt?'#5a4630':'#6b4423';cx.fillRect(-9,-(30+g*8),18,30+g*8);cx.fillStyle=leaf;for(const[a,b,s]of[[0,-1,1],[-.7,-.75,.75],[.7,-.75,.75],[0,-.4,.8]]){cx.beginPath();cx.arc(a*r+sw*.4,-(30+g*8)+b*r*.6-r*.4,r*s*.7,0,7);cx.fill()}
+  cx.fillStyle=col;for(let i=0;i<g*2;i++){const a=i*2.4,rr=r*(.25+.55*((i*37%10)/10));cx.beginPath();cx.arc(Math.cos(a)*rr+sw*.4,-(30+g*8)-r*.55+Math.sin(a)*rr*.6,7+g*.3,0,7);cx.fill()}}
+ else if(k==='pine'){const h=60+g*20;cx.fillStyle=wilt?'#5a4630':'#6b4423';cx.fillRect(-7,-30,14,30);cx.fillStyle=wilt?'#6b6a3a':c.col;for(let i=0;i<3+Math.floor(g/3);i++){const y=-25-i*(h-40)/(3+Math.floor(g/3)),w2=(70+g*5)*(1-i/(5+g/3));cx.beginPath();cx.moveTo(sw*.3,y-(h/3));cx.lineTo(-w2,y);cx.lineTo(w2,y);cx.fill()}
+  cx.fillStyle='#b0763e';for(let i=0;i<g;i++){cx.beginPath();cx.ellipse(((i*53)%90)-45,-40-((i*31)%Math.max(20,h-60)),6,9,0,0,7);cx.fill()}}
+ else{cx.fillStyle='#2b2a22';cx.beginPath();cx.moveTo(-120,-120);cx.lineTo(120,-170);cx.lineTo(120,-158);cx.lineTo(-120,-108);cx.fill();cx.fillRect(-112,-112,6,112);cx.fillRect(106,-160,6,160);
+  for(let p=-1;p<=1;p++){const x=p*55;cx.strokeStyle=leaf;cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(x,0);cx.lineTo(x+sw*.3,-30-g*5);cx.stroke();cx.fillStyle=leaf;for(let l=0;l<5;l++){const a=-Math.PI/2+(l-2)*.5;cx.beginPath();cx.ellipse(x+sw*.3+Math.cos(a)*(14+g*2),-30-g*5+Math.sin(a)*(14+g*2),5+g,10+g*1.2,a+Math.PI/2,0,7);cx.fill()}
+   if(g>=3){cx.fillStyle='#e2472b';for(let b=0;b<g-2;b++){cx.beginPath();cx.arc(x+sw*.3+((b*13)%14)-7,-38-g*5-((b*7)%8),3.5,0,7);cx.fill()}}}}
+ cx.restore();cx.shadowBlur=0;
+}
+let last=0;
+function frame(ts){
+ const dt=Math.min(.05,(ts-last)/1000||0);last=ts;const tt=ts/1000,inF=S.screen==='forge',aiming=inF&&S.phase==='aim',frenzy=aiming&&S.sure;
+ const se=S.day===undefined?'봄':SEASON[S.day],wx=S.weather&&S.screen!=='title'&&S.screen!=='spirit'&&S.screen!=='end'?S.weather:'sunny',hot=(S.heat||2)/8;
+ if(aiming&&!busy)aimPhase+=(2.3+(S.day||0)*.12+S.step*.22)*(S.buff&&S.buff.calm?.45:1)*dt;
+ cx.save();if(FX.shake>0){cx.translate((Math.random()-.5)*FX.shake,(Math.random()-.5)*FX.shake);FX.shake=Math.max(0,FX.shake-dt*40)}
+ const top=wx==='flood'?'#5d7284':wx==='heat'?'#ffa95a':se==='가을'?'#f2a85c':se==='겨울'?'#a8c4dc':'#6fc0ee',bot=wx==='flood'?'#9fb0bb':se==='가을'?'#ffe6b8':'#dff3ff';
+ let g=cx.createLinearGradient(0,0,0,320);g.addColorStop(0,top);g.addColorStop(1,bot);cx.fillStyle=g;cx.fillRect(-20,-20,W+40,H+40);
+ cx.fillStyle=`rgba(255,${Math.round(235-hot*110)},${Math.round(130-hot*90)},.95)`;cx.beginPath();cx.arc(790,95,30+hot*18+Math.sin(tt*2)*2,0,7);cx.fill();
+ const hill=se==='가을'?['#c9a45a','#b5803c','#8f5f2e']:se==='겨울'?['#dfe9f0','#c2d2de','#9fb4c4']:['#8fbf9f','#5c967a','#3f7d5e'];
+ hill.forEach((c,i)=>{cx.fillStyle=c;cx.beginPath();cx.moveTo(0,330);for(let x=0;x<=W;x+=30)cx.lineTo(x,235+i*30-Math.sin(x*.011+i*2.1)*40-Math.sin(x*.031+i)*12);cx.lineTo(W,330);cx.fill()});
+ cx.fillStyle='#4f9fd0';cx.beginPath();cx.moveTo(0,318);cx.quadraticCurveTo(300,300,600,322);cx.quadraticCurveTo(800,336,W,314);cx.lineTo(W,340);cx.lineTo(0,340);cx.fill();
+ cx.fillStyle=wx==='drought'?'#c9a66a':se==='겨울'?'#e9eef0':se==='가을'?'#b5a552':'#7dbb5c';cx.fillRect(-20,334,W+40,H);
+ // 이랑
+ for(let i=-6;i<=6;i++){cx.fillStyle=i%2?'#7a5a36':'#6b4d2e';cx.beginPath();cx.moveTo(AX+i*26-12,350);cx.lineTo(AX+i*26+12,350);cx.lineTo(AX+i*120+60,H+10);cx.lineTo(AX+i*120-60,H+10);cx.fill()}
+ if(wx==='drought'){cx.strokeStyle='rgba(60,40,10,.55)';cx.lineWidth=2;for(let i=0;i<12;i++){let x=60+i*78,y=520;cx.beginPath();cx.moveTo(x,y);for(let k=0;k<4;k++){x+=(k%2?12:-10);y-=16;cx.lineTo(x,y)}cx.stroke()}}
+ if(se==='겨울'&&inF){cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=6;cx.beginPath();cx.moveTo(60,GY+40);cx.quadraticCurveTo(AX,-140,700,GY+40);cx.stroke();cx.fillStyle='rgba(255,255,255,.12)';cx.fill()}
+ // 작물
+ if(inF&&S.crop){const broke=S.done&&S.done.type==='broken';plant(S.crop,S.step,broke,tt,frenzy);
+  if(!broke){const cr=Math.max(0,S.f-startRisk(S.crop));cx.fillStyle='rgba(120,90,30,.8)';for(let i=0;i<cr;i++){cx.beginPath();cx.ellipse(AX-70+((i*47)%140),GY-30-((i*61)%120),7,4,i,0,7);cx.fill()}}}
+ // 호미
+ let a=18+Math.sin(tt*1.6)*2;if(FX.hamT>=0){FX.hamT+=dt;const p=FX.hamT;a=p<.2?18+38*Math.pow(p/.2,2.2):p<.3?56:56-38*Math.min(1,(p-.3)/.35);if(p>.7)FX.hamT=-1}
+ if(inF||S.screen==='title'){cx.save();cx.translate(760,620);cx.rotate(-a*Math.PI/180);
+  g=cx.createLinearGradient(-12,0,12,0);g.addColorStop(0,'#5a3a1c');g.addColorStop(.5,'#9a6a36');g.addColorStop(1,'#4a2e14');cx.fillStyle=g;cx.fillRect(-11,-400,22,420);
+  cx.fillStyle='#55585e';cx.beginPath();cx.moveTo(-8,-400);cx.lineTo(8,-400);cx.lineTo(6,-440);cx.quadraticCurveTo(-30,-470,-110,-455);cx.lineTo(-120,-430);cx.quadraticCurveTo(-50,-430,-8,-400);cx.fill();
+  cx.fillStyle='rgba(255,255,255,.25)';cx.beginPath();cx.moveTo(-110,-455);cx.lineTo(-120,-430);cx.lineTo(-100,-436);cx.fill();cx.restore()}
+ // 날씨
+ if(wx==='flood'){cx.strokeStyle='rgba(225,238,255,.75)';cx.lineWidth=2;for(let i=0;i<90;i++){const x=(i*53+tt*500)%W,y=(i*97+tt*900)%H;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-8,y+22);cx.stroke()}}
+ if(wx==='heat'){cx.fillStyle=`rgba(255,110,20,${.14+.06*Math.sin(tt*3)})`;cx.fillRect(-20,-20,W+40,H+40)}
+ if(wx==='frost'){cx.fillStyle='rgba(235,245,255,.28)';cx.fillRect(-20,334,W+40,H);cx.fillStyle='#fff';for(let i=0;i<60;i++)cx.fillRect((i*71+Math.sin(tt+i)*20)%W,(i*43+tt*40)%H,3,3)}
+ if(wx==='pest'){cx.fillStyle='#2b2a22';for(let i=0;i<50;i++)cx.fillRect((i*83+tt*120+Math.sin(tt*5+i)*30)%W,300+(i*37+Math.cos(tt*4+i)*20)%220,4,3)}
+ for(const p of FX.parts){p.vy+=700*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;cx.globalAlpha=Math.max(0,p.l*1.5);cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.s,p.s)}
+ FX.parts=FX.parts.filter(p=>p.l>0);cx.globalAlpha=1;
+ if(frenzy){g=cx.createRadialGradient(W/2,H/2,220,W/2,H/2,560);g.addColorStop(0,'rgba(255,220,80,0)');g.addColorStop(1,`rgba(255,200,40,${.4+.15*Math.sin(tt*8)})`);cx.fillStyle=g;cx.fillRect(-20,-20,W+40,H+40)}
+ if(aiming){const bx=130,bw=430,by=458,bh=22,z=zone(),pos=.5+.5*Math.sin(aimPhase);
+  cx.fillStyle='#12201acc';cx.fillRect(bx-6,by-6,bw+12,bh+12);cx.fillStyle='#b5442c';cx.fillRect(bx,by,bw,bh);cx.fillStyle='#e8b93a';cx.fillRect(bx+bw*(.5-z.o),by,bw*z.o*2,bh);cx.fillStyle='#fffbe0';cx.fillRect(bx+bw*(.5-z.p),by,bw*z.p*2,bh);
+  const m=bx+bw*pos;cx.fillStyle='#fff';cx.beginPath();cx.moveTo(m,by-2);cx.lineTo(m-9,by-16);cx.lineTo(m+9,by-16);cx.fill();cx.fillRect(m-2,by-2,4,bh+4);
+  cx.font='15px "Gowun Dodum",sans-serif';cx.textAlign='center';cx.lineWidth=4;cx.strokeStyle='#12201a';cx.strokeText('밝은 칸: 정확   노란 칸: 보통   붉은 칸: 빗나감',bx+bw/2,by+bh+20);cx.fillStyle='#fff';cx.fillText('밝은 칸: 정확   노란 칸: 보통   붉은 칸: 빗나감',bx+bw/2,by+bh+20)}
+ for(const t of FX.texts){t.y-=50*dt;t.l-=dt;cx.globalAlpha=Math.min(1,t.l*1.5);cx.font=`${t.big?58:40}px "Jua",sans-serif`;cx.textAlign='center';cx.lineWidth=8;cx.strokeStyle='#12201a';cx.strokeText(t.t,t.x,t.y);cx.fillStyle=t.c;cx.fillText(t.t,t.x,t.y)}
+ FX.texts=FX.texts.filter(t=>t.l>0);cx.globalAlpha=1;cx.restore();
+ requestAnimationFrame(frame);
+}
+function plain(q){const w=Math.floor(q/4),r=q%4;return (w?w:'')+(w&&r?'과 ':'')+(r?r+'/4':'')||'0'}
+function strike(){
+ if(busy||S.screen!=='forge'||S.phase!=='aim'||bookOpen)return;
+ const tm=judge(.5+.5*Math.sin(aimPhase)),res=rollStrike(tm),bq=qty(S.step);
+ busy=true;S.view=res;FX.hamT=0;ptCell=-1;
+ ftext(tm==='perfect'?'정확!':tm==='ok'?'보통':'빗나감',tm==='perfect'?'#fffbe0':tm==='ok'?'#ffd76a':'#ff9c88',false,-60);render();
+ setTimeout(()=>{sfx.dig(tm==='perfect');FX.shake=7;puff(tm==='perfect'?40:22,AX+30,GY,'#7a5a36');puff(8,AX,GY-40,'#58b6f0')},200);
+ const hops=[];for(let i=0;i<11;i++)hops.push(Math.floor(Math.random()*8));hops.push(res.cell);
+ hops.forEach((c,i)=>setTimeout(()=>{ptCell=c;sfx.tick();const el=ui.querySelectorAll?ui.querySelectorAll('.strip i'):[];el.forEach((e,k)=>e.classList.toggle('pt',k===c))},300+i*55));
+ setTimeout(()=>{
+  busy=false;S.view=null;ptCell=-1;const r=applyRes(res);
+  if(r==='broken'){sfx.wilt();FX.shake=18;puff(50,AX,GY-80,'#8a7a4a');ftext('상했다!','#ff6a4a',true)}
+  else if(r==='saved'){sfx.gold();ftext('되살아났다!','#9fd6ff',true)}
+  else if(r==='great'){sfx.gold();puff(60,AX,GY-100,'#ffe07a');ftext('+'+plain(qty(S.step)-bq)+' 상자','#ffe07a',true)}
+  else{sfx.good();ftext('+'+plain(qty(S.step)-bq)+' 상자','#fff')}
+  if(S.done&&S.done.type==='made')sfx.done();
+  if(S.lvUp){S.lvUp=false;ftext('레벨 업!','#bff0c8',true,-80);setTimeout(sfx.gold,250)}
+  render()},300+12*55+360);
+}
+
+/* ================= 화면 ================= */
+const ui=document.getElementById('ui'),bookEl=document.getElementById('book'),TITLE=ui.innerHTML;
+const stamps=()=>[0,1,2].map(i=>`<i class="stamp ${i<S.stamps?'':'off'}"></i>`).join('');
+const heatBar=()=>`<span class="heat">${Array.from({length:8},(_,i)=>`<i class="${i<S.heat?'on':''}"></i>`).join('')}</span>`;
+function hud(){
+ const t=tax(),sum=rackSum(),sp=SPIRITS[S.spirit];
+ return `<div class="hud"><div class="tag day"><b>${S.day+1}일째 · ${SEASON[S.day]}</b><small style="color:${sp.col}">Lv ${S.lv} · ${sp.name}</small></div>
+ <div class="tag trib"><div class="lab"><span>거둔 값 <b class="num" style="font-size:1.1em">${man(sum)}</b></span><span>주문 <b class="num" style="font-size:1.1em">${man(t)}</b></span></div><div class="meter"><i class="${sum>=t?'full':''}" style="width:${Math.min(100,sum/t*100)}%"></i></div></div>
+ <div class="tag" title="단골 도장"><small>단골</small>${stamps()}</div>
+ <div class="tag" title="지구 열기가 오를수록 이상 기후가 자주 옵니다"><small>열기</small>${heatBar()}</div>
+ <div class="tag"><small>돈</small><b class="num">${man(S.wealth)}</b></div>
+ <button class="btn small" data-act="book">수첩</button><button class="btn small" data-act="mute">${mute?'소리 켬':'소리 끔'}</button></div>`;
+}
+function rackHtml(){return S.log.map(l=>`<span class="piece ${l.x?'x':''}">${l.x?'상함'+(l.q?' '+mx(l.q):''):mx(l.q)+' 상자'}</span>`).join('')+Array.from({length:Math.max(0,S.mats-(S.phase==='done'?0:1))},()=>`<i class="seed" title="남은 모종"></i>`).join('')}
+function wxLine(){const w=WEATHER[S.weather];return S.weather==='sunny'?`오늘 날씨는 <b class="up">${w.name}</b>. ${w.txt}`:`오늘 날씨는 <b class="down">${w.name}</b>. ${w.txt} ${own(w.def)?`<b>${ECO[w.def].name}</b>이(가) 막아 줍니다.`:`${w.hit.map(k=>CROPS[k].name).join(', ')}이(가) 상하기 쉽습니다.`}`}
+function vForge(){
+ if(S.phase==='pick'&&S.pts>0){
+  const cs=Object.keys(STATS).map(k=>`<button class="card" data-stat="${k}"><b>${STATS[k].name} <span class="num up">${S.st[k]} → ${S.st[k]+1}</span></b><span>${STATS[k].desc}</span></button>`).join('');
+  return hud()+`<div class="msg gold">레벨 ${S.lv}이(가) 되었습니다! ${Object.values(SKILLS).filter(k=>k.lv===S.lv).map(k=>`새 기술 「${k.name}」을(를) 배웠습니다.`).join(' ')}</div>
+  <div class="pick"><h3>어떤 능력을 키울까요?<small>남은 능력 점수 ${S.pts}</small></h3><div class="cards c3">${cs}</div></div>`;
+ }
+ if(S.phase==='pick'){
+  const cs=S.offerCrops.map(id=>{const c=CROPS[id],m=mk(id),f=startRisk(id),g=startGreat(id),w=wxAdd(id),cl=climAdd(id);
+   return `<button class="card" data-pick="${id}"><b><i class="sw" style="background:${c.col}"></i>${c.name}</b>
+   <small>첫 수확 ${mx(qty(1))} 상자 · ${man(val(1,id))} ${m>1.1?'<span class="up">값 오름</span>':m<1?'<span class="down">값 내림</span>':''}</small>
+   <span>처음 상할 가능성 ${fr(f,8)} ${w?`<span class="down">(${WEATHER[S.weather].name} +${w})</span>`:''}${cl?'<span class="down">(더운 기후 +'+cl+')</span>':''}</span><small>풍작 가능성 ${fr(g,8)} · ${c.weak}</small></button>`}).join('');
+  return hud()+`<div class="msg ${S.weather==='sunny'?'good':'bad'}">${wxLine()} 장터에서는 <b class="up">${CROPS[S.market.up].name}</b>을(를) 찾는 사람이 많습니다.</div>
+  <div class="pick"><div class="rack">${rackHtml()}</div><h3>무엇을 심을까요?<small>남은 모종 ${S.mats}개 · 값이 높은 작물일수록 상하기 쉽습니다</small></h3><div class="cards c3">${cs}</div></div>`;
+ }
+ const c=CROPS[S.crop],base=comp(),v8=S.view||base,q=qty(S.step),v=val(S.step),v1=val(Math.min(S.step+1,10)),v2=val(Math.min(S.step+2,10)),keep=Math.round(v*own('ugly')/4);
+ const cls=(k,b,inv)=>S.view&&k!==b?((k<b)!==!!inv?'worse':'chg'):'';
+ const rows=`<tr class="${cls(v8.s,base.s)}"><td><i class="dot c-w"></i>잘 자람</td><td>${fr(v8.s,8)}</td></tr><tr><td><i class="dot c-g"></i>풍작(두 단계)</td><td>${fr(v8.g,8)}</td></tr><tr class="${cls(v8.f,base.f,true)}"><td><i class="dot c-r"></i>상함</td><td>${fr(v8.f,8)}</td></tr>`;
+ const strip=Array.from({length:8},(_,i)=>`<i class="${i<v8.s?'c-w':i<v8.s+v8.g?'c-g':'c-r'} ${i===ptCell?'pt':''}"></i>`).join('');
+ const pips=Array.from({length:need()},(_,i)=>`<i class="pip ${S.sure||i<S.gauge?'on':''}"></i>`).join('');
+ let rods='';
+ if(S.day>=2&&S.phase==='aim'){const ev=Math.round((base.s*v1+base.g*v2+base.f*keep)/8);
+  rods=`<div class="rods"><b>주판 셈</b><table><tr><td>지금 거두면</td><td class="num">${man(v)}</td></tr><tr class="${ev>v?'up':ev<v?'down':''}"><td>한 번 더 돌보면 보통</td><td class="num">${man(ev)}</td></tr></table></div>`}
+ const noteTxt=S.view?(S.view.tm==='perfect'?'정확해서 상할 가능성이 줄었습니다.':S.view.tm==='miss'?'빗나가서 상할 가능성이 늘었습니다.':'보통. 가능성은 그대로입니다.'):(S.sure?'신바람: 이번 한 번은 상하지 않습니다.':`잘 자라면 구슬 1개, 정확하면 2개. ${need()}개면 신바람.`);
+ const broke=S.done&&S.done.type==='broken';
+ const acts=S.phase==='done'?`<button class="btn go" data-act="next">${S.mats>0?'다음 모종 심기':'장터로 가기'}</button>`
+  :`<button class="btn" data-act="finish" ${busy||S.step<=0?'disabled':''}>여기서 거두기</button><button class="btn go" data-act="strike" ${busy?'disabled':''}>호미질</button>`;
+ const kiMax=Math.max(maxKi(),S.ki),kips=Array.from({length:kiMax},(_,i)=>`<i class="kip ${i<S.ki?'on':''}"></i>`).join('');
+ const skills=S.phase==='aim'?`<div class="skills"><div class="kirow"><span>기운</span>${kips}<span class="xp" title="경험치"><i style="width:${Math.round(S.xp/needXp(S.lv)*100)}%"></i></span></div><div class="skrow">${Object.keys(SKILLS).map((k,i)=>{const K=SKILLS[k],lock=S.lv<K.lv,on=S.buff[k];return `<button class="sk ${on?'on':''}" data-skill="${k}" title="${K.desc}" ${lock||busy||S.ki<K.cost||on?'disabled':''}><b>${K.name}</b><small>${lock?'Lv '+K.lv:'기운 '+K.cost+' · ['+(i+1)+']'}</small></button>`}).join('')}</div></div>`:'';
+ return hud()+`<div class="msg ${S.msgType}" aria-live="polite">${S.msg}</div>
+ <div class="valtag">${broke?'0':mx(q)} 상자 ${S.step>0&&!broke?`<span class="grade">${GRADES[gradeOf(S.step)]}</span>`:''}<small>${c.name} · 호미질 ${S.step}번${q>=4&&!broke?` · 가분수로 ${q}/4 상자`:''} · ${broke?'0원':man(v)}</small></div>
+ <div class="panel paper"><h3>이번 호미질<small>여덟 칸 가운데</small></h3><table class="prob">${rows}</table><div class="strip">${strip}</div>
+ <div class="flames">신바람 ${pips}<span>${noteTxt}</span></div>${rods}</div>
+ ${skills}<div class="bottom"><div class="rack">${rackHtml()}</div><div class="acts">${acts}</div></div>`;
+}
+function vStory(){
+ return `<div class="sheet"><div class="paper" style="width:min(100%,80cqw);display:grid;gap:.9cqw"><h2><small>이야기의 시작</small>할머니의 밭</h2>
+ <p class="tale">방학 첫날, 홍천 할머니 댁에 내려왔습니다. 그런데 할머니가 허리를 다쳐 한동안 밭에 나갈 수 없게 되었습니다. 밭에는 옥수수와 사과나무, 인삼이 자라고, 뒷산에는 잣나무 숲이 있습니다.</p>
+ <p class="tale">장터의 장 서방 아저씨가 찾아왔습니다. "할머니 단골이 셋이나 기다리는데 어쩌나. 네가 여드레만 밭을 맡아 주겠니? 날마다 주문만 채워 주면 된단다." 할머니는 낡은 호미를 쥐여 주며 웃었습니다. "밭이 가르쳐 줄 게다."</p>
+ <p class="tale">그날 밤, 마루 끝에서 작은 빛 네 개가 반짝였습니다.</p>
+ <p class="note">이야기와 정령, 도깨비는 지어낸 것입니다. 특산물과 기후 설명은 사실에 맞추었습니다.</p>
+ <div class="row"><button class="btn go" data-act="startN">호미를 받는다</button><button class="btn" data-act="startE">쉬운 판으로 (주문이 4분의 1 적음)</button></div></div></div>`;
+}
+function vSpirit(){
+ return `<div class="sheet"><div class="paper" style="width:min(100%,90cqw);display:grid;gap:1cqw"><h2><small>마루 끝의 작은 빛들</small>함께할 정령을 고르세요</h2>
+ <p class="tale">"할머니네 아이구나!" 빛들이 말을 겁니다. 할머니가 평생 밭을 아껴 준 덕에 이 집에 머무는 정령들입니다. 여드레 동안 곁에서 도와줄 정령을 하나 고르세요.</p>
+ <div class="cards c4">${Object.keys(SPIRITS).map(k=>{const s=SPIRITS[k];return `<button class="card" data-spirit="${k}" style="border-color:${s.col};box-shadow:0 .25em 0 ${s.col}"><b style="color:${s.col};font-size:1.7em">${s.name}</b><small>${s.who}</small><span>${s.desc}</span></button>`}).join('')}</div>
+ <p class="note">정령 이야기는 지어낸 것입니다.</p></div></div>`;
+}
+function vSeason(){
+ const se=SEASON[S.day],tale={봄:'눈 녹은 물이 홍천강으로 흘러듭니다. 밭을 갈고 모종을 냅니다.',여름:'해가 길어지고 옥수수 키가 훌쩍 자랍니다. 밭이 두 배로 넓어졌습니다.',가을:'들판이 누렇게 익고 잣송이가 떨어집니다. 일 년 가운데 가장 바쁜 때입니다.',겨울:'들은 쉬지만 비닐하우스 안은 따뜻합니다. 마지막 이틀입니다.'}[se];
+ return `<div class="sheet" style="background:#12201a66"><div class="paper" style="width:min(100%,76cqw);display:grid;gap:1cqw"><h2><small>${S.day+1}일째</small>홍천의 ${se}</h2><p>${tale}</p><p class="tale"><b>할머니의 쪽지</b><br>${LETTER[se]}</p>
+ <p>${wxLine()}</p>
+ <div class="facts"><div><b class="num">${S.mats}개</b><small>오늘 심을 모종</small></div><div><b class="num">${man(taxOf(S.day))}</b><small>오늘 장터 주문 (내일 ${man(taxOf(S.day+1))})</small></div><div><b>${fr(S.heat,8)}</b><small>지구 열기. 이상 기후가 올 가능성도 이만큼</small></div></div>
+ <div><button class="btn go" data-act="go">호미 들기</button></div></div></div>`;
+}
+function vImp(){
+ const I=S.imp;let body;
+ if(!I)body=`<p class="tale">밭두렁에 도깨비가 걸터앉아 있습니다. "씨름 한 판 하자! 내가 지면 모종 두 개를 주마. 네가 지면 모종 하나는 내 것이다."</p>
+  <div class="strip" style="max-width:24em;height:2em">${Array.from({length:8},(_,i)=>`<i class="${i<4?'c-w':'c-r'}"></i>`).join('')}</div>
+  <p>이길 가능성 ${fr(4,8)}, 질 가능성 ${fr(4,8)}. 오늘 심을 모종은 ${S.mats}개입니다.</p>
+  <div class="row"><button class="btn go" data-act="impYes">씨름하기</button><button class="btn" data-act="impNo">돌려보내기</button></div>`;
+ else body=`<div class="strip" style="max-width:24em;height:2em">${Array.from({length:8},(_,i)=>`<i class="${i<4?'c-w':'c-r'} ${i===I.cell?'pt':''}"></i>`).join('')}</div>
+  <p class="tale">${I.skip?'도깨비가 입을 삐죽이며 사라졌습니다.':I.win?'으라차차! 도깨비를 넘어뜨렸습니다. 도깨비가 모종 두 개를 내놓고 달아납니다.':'도깨비의 힘이 장사입니다. 모종 하나를 들고 낄낄대며 사라집니다.'}</p>
+  ${S.day===7?'<p class="tale"><b>오늘은 장터 큰잔치 날입니다.</b> 일 년 가운데 주문이 가장 많습니다. 할머니와 한 약속의 마지막 날입니다.</p>':''}<p>${wxLine()}</p><p class="note">오늘 심을 모종은 ${S.mats}개, 장터 주문은 ${man(tax())}입니다.</p><div><button class="btn go" data-act="go">호미 들기</button></div>`;
+ return `<div class="sheet" style="background:#12201a66"><div class="paper" style="width:min(100%,72cqw);display:grid;gap:1cqw"><h2><small>${S.day+1}일째 아침</small>도깨비의 내기</h2>${body}</div></div>`;
+}
+function merchant(angry){return `<svg viewBox="0 0 200 200"><rect x="10" y="150" width="180" height="50" fill="#8a5a2e"/><rect x="0" y="140" width="200" height="16" fill="#b0763e"/>
+ <path d="M50 150c0-50 20-70 50-70s50 20 50 70Z" fill="#f4f0e6"/><circle cx="100" cy="66" r="26" fill="#f2c79a"/><ellipse cx="100" cy="42" rx="50" ry="9" fill="#2b2a22"/><path d="M78 42c0-22 10-28 22-28s22 6 22 28Z" fill="#2b2a22"/>
+ <circle cx="90" cy="66" r="3" fill="#2b2a22"/><circle cx="110" cy="66" r="3" fill="#2b2a22"/><path d="M88 ${angry?82:76}q12 ${angry?-8:10} 24 0" fill="none" stroke="#2b2a22" stroke-width="3" stroke-linecap="round"/>
+ <circle cx="40" cy="134" r="10" fill="#e2472b"/><circle cx="60" cy="136" r="9" fill="#f2b91e"/><circle cx="150" cy="134" r="10" fill="#2f6b3f"/></svg>`}
+function vCounter(){
+ const t=tax(),sum=rackSum(),R=S.result,sorted=S.rack.slice().sort((a,b)=>a.v-b.v);
+ const pieces=sorted.map(p=>`<span class="piece"><i class="sw" style="background:${CROPS[p.id].col}"></i>${p.scrap?'못난이 ':''}${CROPS[p.id].name} ${mx(p.q)} 상자 · ${man(p.v)}</span>`).join('')||'<span class="note">올릴 것이 없습니다.</span>';
+ const sumline=S.rack.length?`<div class="sumline">거둔 양: ${S.rack.map(p=>mx(p.q)).join(' + ')}${S.rack.length>1?' = <b>'+mx(rackQ())+'</b>':''} 상자</div>`:'';
+ const tools=S.offer.map(k=>{const T=ALLT[k],eco=!!ECO[k];return `<button class="card ${own(k)?'own':''}" data-buy="${k}" ${R||S.rack.length<T.cost?'disabled':''}><b>${T.name}${own(k)?' ×'+own(k):''}</b><span>${T.desc}</span><small>${eco?'<span class="up">기후 대비</span> · ':''}수확물 ${T.cost}묶음과 바꾸기</small></button>`}).join('');
+ let body;
+ if(!R){const s2=Math.round(sum*1.25);
+  body=`<h3>오늘 거둔 것<small>생산한 것을 소비자에게</small></h3><div class="table">${pieces}</div>${sumline}
+  <h3>도구 바꾸기<small>돈이 아니라 수확물과 맞바꿉니다. 값이 낮은 묶음부터 내어 줍니다.</small></h3><div class="cards c4">${tools||'<span class="note">바꿀 도구가 없습니다.</span>'}</div>
+  <h3>어디에 낼까요?<small>오늘 주문 ${man(t)}</small></h3>
+  <div class="cards c2"><button class="card" data-ring="local"><b>홍천 장터에 내기</b><span>가까운 곳이라 실어 나르는 길이 짧습니다.</span><small>받는 값 <b class="num ${sum>=t?'up':'down'}">${man(sum)}</b> · 지구 열기 그대로</small></button>
+  <button class="card" data-ring="seoul"><b>서울 큰 마트에 트럭으로</b><span>값을 4분의 1만큼 더 받지만 먼 길을 실어 나릅니다.</span><small>받는 값 <b class="num ${s2>=t?'up':'down'}">${man(s2)}</b> · <span class="down">지구 열기 +1</span></small></button></div>`}
+ else{body=`<h2 style="color:${R.ok?'var(--leaf)':'var(--bad)'}">${R.ok?'주문을 다 채웠습니다':'주문을 못 채웠습니다'}</h2>
+  <p>${R.ok?`${mx(R.q)} 상자를 ${R.ch==='seoul'?'서울 마트':'홍천 장터'}에 내고 ${man(R.sum)}을 받았습니다. 주문 ${man(R.tax)}을 채우고 남은 ${man(R.over)}은 모은 돈이 되었습니다.`:`${man(R.sum)}어치만 냈습니다. ${man(-R.over)}이 모자라 단골 도장 하나를 잃었습니다.`}</p>
+  ${R.ch==='seoul'?'<p class="down">먼 길을 트럭으로 실어 날라 지구 열기가 한 칸 올랐습니다.</p>':''}${R.warm?'<p class="down">계절이 바뀌는 사이, 세상 여러 곳에서 나온 온실가스로 지구 열기가 한 칸 올랐습니다.</p>':''}
+  <div class="facts"><div><b class="num">${mx(R.q)} 상자</b><small>오늘 낸 양</small></div><div><b class="num">${man(S.wealth)}</b><small>모은 돈</small></div><div><b>${fr(S.heat,8)}</b><small>지구 열기</small></div></div>
+  <div><button class="btn go" data-act="afterRing">${S.stamps<=0||S.day>=7?'결과 보기':'다음 날로'}</button></div>`}
+ return `<div class="sheet"><div class="counter"><div class="col"><div class="stall ${R&&!R.ok?'angry':''}">${merchant(R&&!R.ok)}</div><div class="say"><b>장 서방</b> ${S.say}<br><small class="note">단골 ${stamps()}</small></div></div><div class="col paper">${body}</div></div></div>`;
+}
+function vEnd(){
+ const fail=S.stamps<=0,sc=score(),rank=fail?'단골을 잃은 농부':sc>=1800?'홍천 으뜸 농부':sc>=1000?'이름난 농부':sc>=500?'든든한 농부':'새내기 농부';
+ return `<div class="sheet"><div class="paper" style="width:min(100%,86cqw);display:grid;gap:.8cqw"><h2><small>${fail?(S.day+1)+'일째에 장터 단골이 모두 떠남':'사계절 여드레를 모두 버팀'} · Lv ${S.lv} · ${SPIRITS[S.spirit].name}와(과) 함께</small>${rank}</h2>
+ <div class="big num">${sc}점</div><p class="note">모은 돈 ${man(S.wealth)} + 남은 단골 ${S.stamps}명 × 30점 + 깨끗한 홍천 ${(8-S.heat)*10}점 (지구 열기 ${S.heat}/8)</p>
+ <div class="facts" style="grid-template-columns:repeat(6,1fr);font-size:.78em"><div><b class="num">${mx(S.boxes)} 상자</b><small>여드레 동안 거둔 양</small></div><div><b class="num">${S.made}번 · ${S.broken}번</b><small>거둔 횟수 · 상한 횟수</small></div><div><b class="num">${S.best?man(S.best):'없음'}</b><small>가장 값진 수확 ${S.bestName}</small></div>
+ <div><b class="num">${S.hits?S.perfect+' / '+S.hits:'0'}</b><small>정확한 호미질 / 전체</small></div><div><b>${Object.keys(S.tools).filter(k=>ECO[k]).map(k=>ECO[k].name).join(', ')||'없음'}</b><small>갖춘 기후 대비</small></div><div><b>${fr(S.heat,8)}</b><small>마지막 지구 열기</small></div></div>
+ <p class="tale">${fail?'단골이 모두 떠나고 장 서방 아저씨가 한숨을 쉽니다. 할머니는 등을 토닥입니다. "첫 농사에 다 잘될 리 있나. 밭은 내년에도 그 자리에 있단다."':S.heat<=3?'큰잔치가 끝난 저녁, 할머니가 마루에 나와 앉았습니다. "밭도 지키고 하늘도 덜 덥혔구나. 네 덕에 내년에도 이 맛이 나겠다." 정령의 빛이 처마 끝에서 오래 반짝였습니다.':S.heat>=6?'큰잔치는 잘 끝났습니다. 하지만 할머니는 먼 산을 보며 말합니다. "주문은 다 채웠다만 날이 자꾸 더워지는구나. 잣나무가 견딜지 걱정이다." 내년에는 다른 길도 찾아봐야겠습니다.':'큰잔치가 끝난 저녁, 할머니가 호미를 받아 들며 웃습니다. "약속을 지켰구나. 이제 너도 홍천 농부다." 장 서방 아저씨가 사과 한 상자를 덤으로 얹어 주었습니다.'}</p>
+ ${Object.keys(S.got).length?`<div class="row"><b style="font-family:var(--disp);font-weight:400">이번에 받은 도장</b>${Object.keys(S.got).map(k=>`<span class="tag"><i class="stamp"></i><b style="font-size:1em">${BADGES[k].name}</b></span>`).join('')}</div>`:''}
+ <div class="row"><button class="btn go" data-act="start">다시 농사짓기</button><button class="btn" data-act="book">농부 수첩 보기</button></div>
+ <h3>생각해 보기</h3><ol class="think"><li>상할 가능성이 8분의 몇일 때 호미를 내려놓았나요? 그렇게 정한 까닭은 무엇인가요?</li><li>4분의 1 상자씩 늘어날 때 분수를 어떻게 더했나요? 분모는 왜 그대로일까요?</li><li>값을 더 받는 서울 납품과 가까운 홍천 장터 가운데 어디를 골랐나요? 그 까닭은 무엇인가요?</li><li>날씨가 달라지면 홍천의 특산물은 어떻게 달라질까요?</li></ol>
+ </div></div>`;
+}
+function vBook(){
+ const crops=CK.map(k=>{const c=CROPS[k];return `<div class="card" style="box-shadow:none"><b><i class="sw" style="background:${c.col}"></i>${c.name}</b><span>${c.fact}</span><small>${c.weak}</small><small>${B['crop_'+k]?`거둔 횟수 ${B['crop_'+k]}번 · 한 번에 가장 많이 ${mx(B['best_'+k]||0)} 상자`:'아직 거두어 보지 않음'}</small></div>`}).join('');
+ const wx=Object.keys(WEATHER).filter(k=>k!=='sunny').map(k=>`<span class="tag"><b style="font-size:1em">${WEATHER[k].name}</b><small>${B['wx_'+k]?B['wx_'+k]+'번 겪음':'아직 겪지 않음'} · ${ECO[WEATHER[k].def].name}(으)로 대비</small></span>`).join('');
+ return `<div class="sheet"><div class="paper" style="width:min(100%,94cqw);display:grid;gap:.8cqw"><div class="row" style="justify-content:space-between"><h2>농부 수첩<small>홍천 특산물과 이상 기후 · 이 기기에 적어 둡니다${B.best?' · 최고 점수 '+B.best+'점':''}</small></h2><button class="btn small" data-act="bookClose">닫기</button></div>
+ <div class="cards c5">${crops}</div><h3>이상 기후와 대비</h3><div class="row">${wx}</div>
+ <h3>도장<small>${Object.keys(BADGES).filter(k=>B['bd_'+k]).length} / ${Object.keys(BADGES).length}</small></h3><div class="row">${Object.keys(BADGES).map(k=>`<span class="tag" style="${B['bd_'+k]?'':'opacity:.55'}"><i class="stamp ${B['bd_'+k]?'':'off'}"></i><b style="font-size:1em">${BADGES[k].name}</b><small>${BADGES[k].how}</small></span>`).join('')}</div>
+ <p class="note">지구가 더워지면 폭염, 가뭄, 큰비 같은 이상 기후가 잦아집니다. 온실가스를 줄이는 일과 피해에 미리 대비하는 일이 모두 필요합니다.</p></div></div>`;
+}
+function render(){
+ ui.innerHTML=S.screen==='title'?TITLE:{story:vStory,spirit:vSpirit,season:vSeason,imp:vImp,forge:vForge,counter:vCounter,end:vEnd}[S.screen]();
+ if(bookEl.classList){bookEl.classList.toggle('on',bookOpen);bookEl.innerHTML=bookOpen?vBook():''}
+ let n=0;while(S.badgeQ&&S.badgeQ.length){const k=S.badgeQ.shift();FX.texts.push({t:'도장 「'+BADGES[k].name+'」',x:480,y:120+n*50,l:2.2,c:'#ffe07a'});n++}
+}
+function onClick(ev){
+ const b=ev.target.closest('button');if(!b||b.disabled)return;const D=b.dataset;
+ if(D.buy){if(buy(D.buy))sfx.buy();return render()}
+ if(D.pick){choose(D.pick);sfx.done();return render()}
+ if(D.spirit){pickSpirit(D.spirit);sfx.gold();return render()}
+ if(D.stat){addStat(D.stat);sfx.buy();return render()}
+ if(D.skill){if(useSkill(D.skill))sfx.gold();return render()}
+ if(D.ring){ring(D.ring);sfx.bell();if(!S.result.ok)setTimeout(sfx.fail,500);return render()}
+ switch(D.act){
+  case 'start':ac();newGame();sfx.done();break;
+  case 'startN':S.screen='spirit';sfx.done();break;
+  case 'startE':S.easy=true;S.screen='spirit';sfx.done();break;
+  case 'go':S.screen='forge';sfx.done();break;
+  case 'strike':return strike();
+  case 'finish':finish();if(S.done)sfx.done();break;
+  case 'next':next();break;
+  case 'impYes':impBet(true);(S.imp.win?sfx.gold:sfx.fail)();break;
+  case 'impNo':impBet(false);break;
+  case 'afterRing':afterRing();break;
+  case 'book':bookOpen=true;break;
+  case 'bookClose':bookOpen=false;break;
+  case 'mute':mute=!mute;break;
+ }
+ render();
+}
+ui.addEventListener('click',onClick);bookEl.addEventListener('click',onClick);
+if(cv.addEventListener)cv.addEventListener('pointerdown',()=>strike());
+document.addEventListener('keydown',e=>{if(S.screen!=='forge'||e.repeat||bookOpen)return;if(e.code==='Space'){e.preventDefault();if(S.phase==='done'){next();render()}else strike()}else if(e.code==='Enter'&&S.phase==='aim'){e.preventDefault();finish();render()}else if(/^Digit[1-4]$/.test(e.code)){if(useSkill(Object.keys(SKILLS)[+e.code.slice(5)-1])){sfx.gold();render()}}});
+if(cx)requestAnimationFrame(frame);
+function boot(dd){if(dd&&dd.screen&&dd.screen!=='title'&&dd.st&&dd.got&&(dd.screen==='spirit'||dd.screen==='story'||(dd.tools&&dd.rack&&dd.market))){S=dd;S.view=null;render()}}
+try{const h=window.claude&&window.claude.hot;if(h){h.snapshot(()=>S);if(h.ready)h.ready(boot);else boot(h.data||{})}}catch(e){}
+</script>
+</body>
+</html>

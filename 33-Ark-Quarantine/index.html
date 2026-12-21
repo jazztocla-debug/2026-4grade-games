@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>방주 검역소</title>
+<meta name="claude:search" content="방주 검역소는 기후 위기 뒤 마지막 보호 구역의 동물 검역관이 되어 서류와 동물을 대조하고 승인·반려 도장을 찍는 초등 과학 게임이다. 동물의 분류, 몸 덮개, 다리 수, 번식, 먹이, 사는 곳을 확인한다. 어두운 디스토피아 분위기의 가로 화면 태블릿용 서류 심사 게임이다.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b0d0e;color:#c9c7bb;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;touch-action:manipulation}
+button{font-family:inherit;color:inherit;border:0;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:800px;transform-origin:center;background:#14171a;overflow:hidden}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 3px);z-index:90}
+#rot{display:none;position:fixed;inset:0;z-index:999;background:#0b0d0e;align-items:center;justify-content:center;font-size:22px;text-align:center;padding:30px;line-height:1.6}
+.scr{position:absolute;inset:0;display:none}
+.scr.on{display:block}
+#gbtn{position:absolute;right:10px;top:9px;z-index:80;display:flex;gap:8px}
+#gbtn button,.top button{height:38px;padding:0 12px;background:#2a3035;border:1px solid #454d53;border-radius:4px;font-size:15px}
+#gbtn button:active,.top button:active{background:#3a4248}
+.big{font-size:22px;padding:14px 38px;background:#7a2a22;border:2px solid #b5483c;border-radius:4px;letter-spacing:4px;font-weight:700;color:#f0e6d0}
+.big:active{transform:translateY(2px)}
+.big.gray{background:#2a3035;border-color:#4b545a}
+/* title */
+#sTitle{background:radial-gradient(ellipse at 50% 30%,#2a3136 0,#14171a 60%,#0b0d0e 100%);text-align:center}
+#sTitle .em{font-size:90px;margin-top:90px;filter:grayscale(.6)}
+#sTitle h1{font-size:84px;letter-spacing:18px;color:#e4dcc4;margin-top:10px;text-shadow:0 4px 0 #000}
+#sTitle .yr{color:#c8a24a;letter-spacing:8px;margin-top:14px;font-size:20px}
+#sTitle p{margin:26px auto 40px;width:760px;line-height:1.9;font-size:19px;color:#a9a79c}
+/* brief */
+#sBrief{padding:66px 40px 30px;display:none;gap:30px}
+#sBrief.on{display:flex}
+.news{flex:1.15;background:#d5ccb2;color:#231f1a;padding:26px 30px;box-shadow:6px 8px 0 #000;transform:rotate(-.6deg);overflow:hidden}
+.news .mast{font-size:40px;font-weight:900;letter-spacing:10px;text-align:center;border-bottom:4px double #231f1a;padding-bottom:8px}
+.news .date{text-align:center;font-size:14px;margin:6px 0 16px;letter-spacing:3px}
+.news h2{font-size:33px;line-height:1.35;margin-bottom:14px}
+.news p{font-size:18px;line-height:1.7;margin-bottom:10px}
+.news .box{border-top:2px solid #231f1a;margin-top:14px;padding-top:10px;font-size:17px;line-height:1.7}
+.news .box b{display:block;margin-bottom:4px;letter-spacing:2px}
+.order{flex:1;background:#1e2327;border:1px solid #3d454a;padding:26px 28px;display:flex;flex-direction:column}
+.order h3{color:#c8a24a;letter-spacing:6px;font-size:20px;border-bottom:1px solid #3d454a;padding-bottom:10px;margin-bottom:14px}
+.order li{list-style:none;font-size:19px;line-height:1.6;padding:8px 0 8px 22px;position:relative}
+.order li::before{content:"▪";position:absolute;left:0;color:#b5483c}
+.order .sig{margin-top:auto;color:#7d7b72;font-size:15px;letter-spacing:2px;margin-bottom:16px}
+/* game */
+.top{position:absolute;left:0;top:0;right:0;height:56px;background:#0f1214;border-bottom:1px solid #343b40;display:flex;align-items:center;gap:10px;padding:0 210px 0 12px}
+.tag{font-size:16px;background:#1e2327;border:1px solid #343b40;padding:6px 11px;border-radius:3px;white-space:nowrap}
+.tag b{color:#e9d28a;font-size:18px}
+.tag.red b,.tag.red{color:#e06a5c}
+.bar{display:inline-block;width:90px;height:10px;background:#000;vertical-align:middle;margin-left:6px;border:1px solid #454d53}
+.bar i{display:block;height:100%;background:#5b8f57;transition:width .4s}
+.left{position:absolute;left:0;top:56px;width:500px;bottom:0;border-right:1px solid #343b40;display:flex;flex-direction:column}
+.booth{position:relative;height:372px;background:linear-gradient(#23292d,#15191c 70%,#0d0f10);overflow:hidden}
+.rain{position:absolute;inset:0;background:repeating-linear-gradient(100deg,transparent 0 22px,rgba(180,190,200,.07) 22px 23px);animation:rain 1.2s linear infinite;background-size:200% 200%}
+@keyframes rain{to{background-position:-46px 120px}}
+.sill{position:absolute;left:0;right:0;bottom:0;height:34px;background:#0a0c0d;border-top:3px solid #3d454a;font-size:13px;letter-spacing:6px;color:#6f6d64;text-align:center;line-height:30px}
+.animal{position:absolute;left:50%;bottom:44px;font-size:150px;line-height:1;transform:translateX(-50%);filter:saturate(.75) drop-shadow(0 10px 6px rgba(0,0,0,.6));transition:transform .3s,filter .2s}
+.animal.in{animation:ain .6s ease-out}
+.animal.outR{animation:aoutR .7s ease-in forwards}
+.animal.outL{animation:aoutL .7s ease-in forwards}
+@keyframes ain{from{left:-20%;opacity:0}to{left:50%;opacity:1}}
+@keyframes aoutR{to{left:125%;opacity:0}}
+@keyframes aoutL{to{left:-25%;opacity:0}}
+.booth.mag .animal{transform:translateX(-50%) scale(1.45)}
+.booth.xray .animal{filter:invert(1) grayscale(1) contrast(1.6) drop-shadow(0 0 10px #7fd)}
+.booth.xray{background:#061014}
+.scanline{position:absolute;left:0;right:0;height:5px;background:#7fd;box-shadow:0 0 16px #7fd;top:-10px;opacity:0}
+.booth.xray .scanline,.booth.mag .scanline{opacity:.8;animation:sl .9s linear infinite}
+@keyframes sl{from{top:0}to{top:340px}}
+.bubble{position:absolute;left:16px;right:16px;top:12px;background:rgba(10,12,13,.88);border:1px solid #4b545a;padding:10px 14px;font-size:17px;line-height:1.5;min-height:46px;color:#dcd8c8;z-index:3}
+.bubble:empty{display:none}
+.tools{height:62px;display:flex;gap:8px;padding:9px;background:#0f1214;border-top:1px solid #343b40;border-bottom:1px solid #343b40}
+.tools button{flex:1;background:#2a3035;border:1px solid #4b545a;border-radius:4px;font-size:17px}
+.tools button:disabled{opacity:.35}
+.tools button:active{background:#3a4248}
+.log{flex:1;padding:10px 14px;overflow:hidden;background:#101315;font-size:16px;line-height:1.55}
+.log h4{font-size:13px;letter-spacing:5px;color:#7d7b72;margin-bottom:6px}
+.log div div{border-left:3px solid #c8a24a;padding-left:9px;margin-bottom:5px;color:#e4dcc4;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateX(-8px)}}
+.right{position:absolute;left:500px;top:56px;right:0;bottom:0;background:#191d20 repeating-linear-gradient(90deg,transparent 0 60px,rgba(0,0,0,.12) 60px 61px);display:flex;padding:14px;gap:14px}
+.paper{position:relative;width:500px;background:#d9d0b5;color:#2a2620;padding:12px 16px;box-shadow:5px 6px 0 rgba(0,0,0,.6);overflow:hidden}
+.paper.in{animation:pin .45s ease-out}
+@keyframes pin{from{transform:translateY(-110%) rotate(-3deg)}}
+.phead{display:flex;justify-content:space-between;font-size:14px;letter-spacing:2px;border-bottom:3px double #2a2620;padding-bottom:6px;margin-bottom:6px;font-weight:700}
+.row{display:flex;align-items:center;min-height:56px;border-bottom:1px dashed #9b927a;padding:4px 8px;border-radius:4px;position:relative}
+.row .k{width:118px;font-size:15px;color:#5d5645;letter-spacing:1px;flex:none}
+.row .v{font-size:21px;font-weight:700}
+.row.mark{background:rgba(168,50,42,.16);outline:3px solid #a8322a}
+.row.mark::after{content:"의심";position:absolute;right:8px;top:50%;transform:translateY(-50%) rotate(-8deg);color:#a8322a;border:2px solid #a8322a;padding:1px 7px;font-size:14px;font-weight:900;letter-spacing:2px}
+.ph{display:inline-block;font-size:72px;background:#bdb497;border:3px solid #2a2620;width:98px;height:98px;line-height:94px;text-align:center;margin-right:12px;vertical-align:middle;filter:saturate(.6)}
+.seal{display:inline-block;width:52px;height:52px;border:3px solid #a8322a;border-radius:50%;color:#a8322a;font-size:13px;line-height:1.15;text-align:center;padding-top:9px;font-weight:900;transform:rotate(-12deg)}
+.seal.sq{border-radius:4px}
+.seal.cr{border:3px dotted #c2571a;color:#c2571a;transform:rotate(9deg)}
+.noseal{color:#8c836c;font-size:17px;font-weight:400}
+.ink{position:absolute;right:26px;bottom:30px;font-size:44px;font-weight:900;letter-spacing:6px;padding:4px 18px;border:6px solid;transform:rotate(-14deg);animation:ink .25s ease-out;z-index:5;background:rgba(217,208,181,.5)}
+.ink.ok{color:#2f6b2c;border-color:#2f6b2c}
+.ink.no{color:#a8322a;border-color:#a8322a}
+@keyframes ink{from{transform:rotate(-14deg) scale(2.6);opacity:0}}
+.empty{display:flex;align-items:center;justify-content:center;height:100%;color:#7a7260;font-size:20px;letter-spacing:4px}
+.side{flex:1;display:flex;flex-direction:column;gap:12px;position:relative}
+.note{background:#c9b458;color:#2a2620;padding:12px 14px;font-size:16px;line-height:1.55;box-shadow:3px 4px 0 rgba(0,0,0,.5);transform:rotate(1deg)}
+.note b{display:block;font-size:13px;letter-spacing:3px;margin-bottom:4px}
+.hint{font-size:14px;color:#8f8d82;line-height:1.6;background:#101315;border:1px solid #343b40;padding:10px 12px}
+.stamp{margin-top:auto;height:108px;font-size:34px;font-weight:900;letter-spacing:10px;border-radius:6px;border:3px solid;box-shadow:0 6px 0 #000}
+.stamp+.stamp{margin-top:0}
+.stamp:active{transform:translateY(5px);box-shadow:0 1px 0 #000}
+.stamp.ok{background:#274a26;border-color:#5b8f57;color:#cfe6c6}
+.stamp.no{background:#6b221c;border-color:#b5483c;color:#f1d0c8}
+.float{position:absolute;left:50%;top:40%;font-size:38px;font-weight:900;color:#9fd694;transform:translateX(-50%);animation:fl 1s ease-out forwards;pointer-events:none;white-space:nowrap}
+.float.half{color:#e9d28a}
+@keyframes fl{to{top:18%;opacity:0}}
+/* night */
+#sNight{padding:66px 40px 26px}
+#sNight h2,#sEnd h2{color:#c8a24a;letter-spacing:8px;font-size:26px;margin-bottom:14px}
+.ncol{display:flex;gap:24px;height:560px}
+.pane{background:#1e2327;border:1px solid #3d454a;padding:18px 20px;overflow:hidden}
+.pane h3{font-size:15px;letter-spacing:5px;color:#8f8d82;margin-bottom:10px}
+.pane table{width:100%;font-size:18px;border-collapse:collapse}
+.pane td{padding:7px 2px;border-bottom:1px dashed #3d454a}
+.pane td:last-child{text-align:right;color:#e9d28a;font-weight:700}
+.sh{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px dashed #3d454a}
+.sh .e{font-size:44px;filter:saturate(.7)}
+.sh .i{flex:1;font-size:17px;line-height:1.4}
+.sh .i small{color:#8f8d82;display:block;font-size:14px}
+.badge{display:inline-block;font-size:13px;padding:1px 7px;border-radius:3px;margin-left:6px;background:#6b221c;color:#f1d0c8}
+.tg{min-width:92px;height:44px;border:2px solid #4b545a;background:#15191c;border-radius:4px;font-size:15px;color:#8f8d82}
+.tg.on{background:#274a26;border-color:#5b8f57;color:#e3f1dc}
+.tg.buy.on{background:#5a4a16;border-color:#c8a24a;color:#f4e7b8}
+.nfoot{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
+.nfoot .rem{font-size:22px}
+.nfoot .rem b{color:#e9d28a;font-size:30px}
+/* end */
+#sEnd{padding:58px 120px 20px;text-align:center;background:radial-gradient(ellipse at 50% 20%,#2a3136 0,#14171a 60%)}
+#sEnd h1{font-size:50px;letter-spacing:10px;color:#e4dcc4;margin:4px 0 10px}
+#sEnd .txt{font-size:21px;line-height:1.9;margin:0 auto 22px;width:860px}
+#sEnd .stats{display:flex;justify-content:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+#sEnd .epi{color:#8f8d82;font-size:17px;line-height:1.8;margin-bottom:24px}
+/* modal */
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:70}
+.modal.on{display:flex}
+.mbox{background:#1e2327;border:1px solid #5a646a;max-width:900px;max-height:700px;overflow-y:auto;padding:26px 30px;box-shadow:8px 10px 0 #000;-webkit-overflow-scrolling:touch}
+.mbox h3{color:#c8a24a;letter-spacing:6px;font-size:22px;margin-bottom:12px}
+.mbox h4{color:#e9d28a;font-size:17px;letter-spacing:3px;margin:16px 0 6px}
+.mbox p,.mbox li{font-size:18px;line-height:1.7}
+.mbox li{margin-left:22px}
+.mbox table{border-collapse:collapse;font-size:17px;margin-top:4px}
+.mbox td,.mbox th{border:1px solid #4b545a;padding:6px 10px;text-align:left}
+.mbox th{background:#15191c;color:#e9d28a}
+.mbtn{display:flex;gap:12px;justify-content:flex-end;margin-top:20px}
+.cite{background:#e3c9c2;color:#3a1410;border:0;width:620px}
+.cite h3{color:#8a1f16;border-bottom:3px double #8a1f16;padding-bottom:8px}
+.cite small{display:block;margin-top:12px;font-size:15px;color:#6b3a33}
+.cite.soft{background:#e6dcb8;color:#3a3010}
+.cite.soft h3{color:#7a5a10;border-color:#7a5a10}
+.dex{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:820px}
+.dex div{background:#15191c;border:1px solid #3d454a;padding:8px;font-size:13px;line-height:1.45;min-height:112px}
+.dex .e{font-size:34px;display:block}
+.dex b{font-size:15px;color:#e9d28a}
+.dex .un{opacity:.3;text-align:center;padding-top:30px;font-size:30px}
+.rush{position:absolute;left:0;right:0;bottom:34px;height:9px;background:#000;z-index:4;display:none}
+.rush i{display:block;height:100%;background:#e06a5c;width:100%}
+.animal.stack{font-size:74px;width:1.1em;word-break:break-all;line-height:.86;text-align:center}
+.animal.shake{animation:shake .5s}
+@keyframes shake{20%{transform:translateX(-50%) rotate(-14deg) scale(1.2)}60%{transform:translateX(-50%) rotate(12deg) scale(1.2)}}
+.row.alarm{animation:alarm .7s steps(2) infinite}
+@keyframes alarm{50%{background:rgba(224,106,92,.4)}}
+.qopt{display:block;width:100%;margin-top:10px;padding:14px 18px;font-size:20px;background:#2a3035;border:2px solid #4b545a;border-radius:4px;text-align:left}
+.qopt.qr{background:#274a26;border-color:#5b8f57}
+.qopt.qw{background:#6b221c;border-color:#b5483c}
+.row[data-f=photo] .v{font-size:26px;display:flex;align-items:center}
+.letter{background:#d9d0b5;color:#2a2620;padding:12px 16px;font-size:18px;line-height:1.7;transform:rotate(-.5deg);margin-bottom:10px;box-shadow:3px 4px 0 #000}
+.letter b{display:block;font-size:14px;letter-spacing:2px;margin-bottom:4px}
+.zones{display:flex;gap:8px;margin-top:12px}
+.zone{flex:1;background:#15191c;border:1px solid #3d454a;padding:8px;min-width:138px;text-align:center}
+.zone b{font-size:14px;color:#e9d28a}
+.zz{font-size:24px;min-height:66px;line-height:1.3;word-break:break-all}
+.zone small{font-size:13px;color:#8f8d82}
+.gifts{font-size:15px;background:#101315;border:1px solid #343b40;padding:8px 12px;color:#8f8d82;line-height:1.5}
+.side.gold .stamp{border-color:#e9d28a;box-shadow:0 6px 0 #000,0 0 16px rgba(233,210,138,.4)}
+#toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:#000;border:1px solid #c8a24a;color:#f0e6d0;padding:12px 22px;font-size:18px;z-index:95;display:none;max-width:900px;text-align:center}
+</style>
+</head>
+<body>
+<div id="rot">기기를 가로로 돌려 주세요.<br>이 게임은 가로 화면에서 합니다.</div>
+<div id="stage">
+  <div id="gbtn"><button id="bSnd">🔊 소리</button><button id="bFs">⛶ 전체 화면</button></div>
+
+  <section id="sTitle" class="scr on">
+    <div class="em">🐻‍❄️🐧🦌🐢🦋</div>
+    <h1>방주 검역소</h1>
+    <div class="yr">2147년 · 마지막 보호 구역</div>
+    <p>지구는 뜨거워졌고, 숲은 탔고, 얼음은 녹았다.<br>살 곳을 잃은 동물들이 마지막 보호 구역 「방주」 앞에 줄을 섰다.<br>당신은 제3창구의 신입 검역관이다. 서류를 보고, 도장을 찍어라.</p>
+    <button class="big" id="bStart">근무 시작</button>
+    <div id="tRec" style="margin-top:22px;color:#8f8d82;font-size:16px;letter-spacing:2px"></div>
+  </section>
+
+  <section id="sBrief" class="scr"></section>
+
+  <section id="sGame" class="scr">
+    <div class="top">
+      <div class="tag" id="tDay"></div>
+      <div class="tag" id="tRank"></div>
+      <div class="tag" id="tClock"></div>
+      <div class="tag">처리 <b id="tDone">0</b></div>
+      <div class="tag red">경고 <b id="tWarn">0/4</b></div>
+      <div class="tag">보급 <b id="tPts">0</b></div>
+      <div class="tag">방주 생태<span class="bar"><i id="tEco"></i></span></div>
+      <button id="bRule">📖 규정집</button>
+      <button id="bPause">멈춤</button>
+    </div>
+    <div class="left">
+      <div class="booth" id="booth"><div class="rain"></div><div class="scanline"></div><div class="bubble" id="bubble"></div><div class="animal" id="animal"></div><div class="rush" id="rush"><i id="rushI"></i></div><div class="sill">검역 창구 03</div></div>
+      <div class="tools" id="tools"></div>
+      <div class="log"><h4>관찰 기록</h4><div id="logBody"></div></div>
+    </div>
+    <div class="right">
+      <div class="paper" id="paper"></div>
+      <div class="side" id="side">
+        <div class="note" id="note"></div>
+        <div class="hint">틀린 칸을 <b>모두</b> 눌러 표시한 다음 <b>반려</b>.<br>틀린 곳이 없으면 <b>승인</b>.<br>많이 찾을수록 보급이 늘어난다.</div>
+        <div class="gifts" id="gifts"></div>
+        <button class="stamp ok" id="bOk">승인</button>
+        <button class="stamp no" id="bNo">반려</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="sNight" class="scr"></section>
+  <section id="sEnd" class="scr"></section>
+
+  <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+  <div id="toast"></div>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function jong(w){const c=w.charCodeAt(w.length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0}
+function jo(w,a,b){return w+(jong(w)?a:b)}
+
+/* ---------- 동물 자료 ---------- */
+const CD={
+ '포유류':{cv:'털',l:4,b:'새끼',br:'허파',bone:1},
+ '조류':{cv:'깃털',l:2,b:'알',br:'허파',bone:1},
+ '파충류':{cv:'비늘',l:4,b:'알',br:'허파',bone:1},
+ '양서류':{cv:'촉촉한 피부',l:4,b:'알',br:'허파와 피부',bone:1},
+ '어류':{cv:'비늘',l:0,b:'알',br:'아가미',bone:1},
+ '곤충':{cv:'단단한 껍질',l:6,b:'알',br:'숨구멍',bone:0},
+ '거미류':{cv:'단단한 껍질',l:8,b:'알',br:'숨구멍',bone:0}
+};
+const CLSWHY={
+ '포유류':'새끼를 낳아 젖을 먹이고 허파로 숨을 쉽니다.',
+ '조류':'깃털이 있고 알을 낳으며 다리가 둘입니다.',
+ '파충류':'비늘로 덮여 있고 알을 낳으며 허파로 숨을 쉽니다.',
+ '양서류':'피부가 촉촉하고, 어릴 때는 물속에서 아가미로 숨을 쉽니다.',
+ '어류':'지느러미로 헤엄치고 아가미로 숨을 쉽니다.',
+ '곤충':'등뼈가 없고 다리가 여섯 개입니다.',
+ '거미류':'등뼈가 없고 다리가 여덟 개입니다.'
+};
+function mk(n,e,c,d,h,eat,why,fact,o){return Object.assign({n,e,c,d,h,eat,why,fact,amb:[]},CD[c],o||{})}
+const A=[
+mk('북극곰','🐻‍❄️','포유류','육식','극지','물범을 사냥해 먹는다','바다 얼음이 녹아 사냥터가 사라졌다.','흰 털 아래 피부는 검은색이라 햇볕을 잘 모은다.'),
+mk('호랑이','🐅','포유류','육식','숲','사슴과 멧돼지를 사냥한다','숲이 불타 숨을 곳이 없다.','줄무늬는 한 마리마다 모두 다르다.'),
+mk('사자','🦁','포유류','육식','초원','얼룩말과 영양을 사냥한다','풀밭이 모래로 바뀌자 먹이가 떠났다.','고양이 무리 가운데 드물게 떼를 지어 산다.'),
+mk('기린','🦒','포유류','초식','초원','높은 나무의 잎을 뜯어 먹는다','비가 오지 않아 나무가 말라 죽었다.','목뼈는 사람과 똑같이 일곱 개다.'),
+mk('얼룩말','🦓','포유류','초식','초원','풀을 뜯어 먹는다','가뭄으로 풀이 자라지 않는다.','줄무늬가 벌레를 헷갈리게 해 덜 물린다.'),
+mk('물소','🐃','포유류','초식','초원','풀을 뜯어 먹는다','물웅덩이가 말라 진흙만 남았다.','더우면 진흙을 발라 몸을 식힌다.'),
+mk('낙타','🐪','포유류','초식','사막','가시 돋친 풀도 뜯어 먹는다','사막마저 견딜 수 없이 뜨거워졌다.','혹에는 물이 아니라 지방이 들어 있다.'),
+mk('사슴','🦌','포유류','초식','숲','풀과 나뭇잎을 뜯어 먹는다','산불이 숲을 삼켰다.','수컷의 뿔은 해마다 떨어지고 새로 난다.'),
+mk('늑대','🐺','포유류','육식','숲','사슴과 토끼를 사냥한다','숲이 조각나 무리가 흩어졌다.','무리를 지어 함께 사냥한다.'),
+mk('판다','🐼','포유류','초식','숲','대나무를 하루 종일 먹는다','대나무 숲이 말라 죽었다.','곰이지만 거의 대나무만 먹는다.'),
+mk('코알라','🐨','포유류','초식','숲','유칼립투스 잎만 먹는다','산불로 유칼립투스 숲이 탔다.','하루에 스무 시간 가까이 잔다.'),
+mk('반달가슴곰','🐻','포유류','잡식','숲','도토리와 열매, 곤충을 가리지 않고 먹는다','겨울이 따뜻해 겨울잠을 자지 못했다.','가슴에 흰 반달무늬가 있다.'),
+mk('멧돼지','🐗','포유류','잡식','숲','뿌리와 열매, 지렁이를 가리지 않고 먹는다','산에 먹을 것이 남지 않았다.','코로 땅을 파서 먹이를 찾는다.'),
+mk('수달','🦦','포유류','육식','물','물고기와 가재를 잡아먹는다','강이 말라 바닥이 드러났다.','털이 빽빽해 물속에서도 살갗이 젖지 않는다.'),
+mk('돌고래','🐬','포유류','육식','물','물고기와 오징어를 잡아먹는다','바다가 뜨거워져 물고기 떼가 사라졌다.','물고기가 아니다. 물 위로 올라와 허파로 숨을 쉰다.',{cv:'매끈한 피부',l:0}),
+mk('펭귄','🐧','조류','육식','극지','물고기와 크릴을 잡아먹는다','발 디딜 얼음이 없다.','날지 못하지만 물속에서는 날듯이 헤엄친다.'),
+mk('올빼미','🦉','조류','육식','숲','밤에 쥐를 잡아먹는다','둥지 틀 큰 나무가 사라졌다.','날갯짓 소리가 거의 나지 않는다.'),
+mk('앵무새','🦜','조류','초식','숲','열매와 씨앗을 먹는다','열대 숲이 베여 나갔다.','다른 소리를 흉내 낼 수 있다.'),
+mk('공작','🦚','조류','잡식','숲','씨앗과 열매, 벌레를 가리지 않고 먹는다','숲이 밭으로 바뀌었다.','화려한 꼬리깃은 수컷에게만 있다.'),
+mk('오리','🦆','조류','잡식','물','물풀과 작은 물고기를 가리지 않고 먹는다','늪이 말라 버렸다.','발가락 사이 물갈퀴로 헤엄친다.'),
+mk('고니','🦢','조류','초식','물','물풀을 뜯어 먹는다','겨울을 나던 호수가 메워졌다.','겨울마다 먼 길을 날아오는 철새다.'),
+mk('악어','🐊','파충류','육식','물','물가에 온 동물을 덮쳐 잡아먹는다','강이 말라 웅덩이만 남았다.','공룡 시대부터 모습이 거의 변하지 않았다.'),
+mk('구렁이','🐍','파충류','육식','숲','쥐와 새알을 삼킨다','돌담과 숲이 사라졌다.','다리 없이 비늘로 땅을 밀며 나아간다.',{l:0}),
+mk('사막도마뱀','🦎','파충류','육식','사막','곤충을 잡아먹는다','낮이 너무 뜨거워 굴 밖으로 나갈 수 없다.','위험하면 꼬리를 끊고 달아난다.'),
+mk('청개구리','🐸','양서류','육식','물','파리와 모기를 잡아먹는다','논과 웅덩이가 말랐다.','피부로도 숨을 쉬어 몸이 늘 촉촉해야 한다.'),
+mk('연어','🐟','어류','육식','물','작은 물고기와 새우를 잡아먹는다','강물이 뜨거워 거슬러 오를 수 없다.','태어난 강으로 돌아와 알을 낳는다.'),
+mk('나비','🦋','곤충','초식','초원','꽃의 꿀을 빨아 먹는다','꽃 피는 때가 어긋났다.','애벌레와 번데기를 거쳐 어른벌레가 된다.'),
+mk('꿀벌','🐝','곤충','초식','초원','꽃의 꿀과 꽃가루를 먹는다','꽃이 피기도 전에 더위가 왔다.','꽃가루를 옮겨 열매를 맺게 한다.'),
+mk('무당벌레','🐞','곤충','육식','초원','진딧물을 잡아먹는다','풀밭이 말라 진딧물도 사라졌다.','한 마리가 평생 진딧물 수천 마리를 먹는다.'),
+mk('메뚜기','🦗','곤충','초식','초원','풀잎을 갉아 먹는다','풀밭이 사막이 되었다.','뒷다리로 제 몸길이의 스무 배를 뛴다.'),
+mk('거미','🕷️','거미류','육식','숲','거미줄에 걸린 벌레를 먹는다','줄 칠 나뭇가지가 사라졌다.','다리가 여덟 개라 곤충이 아니다.'),
+mk('푸른바다거북','🐢','파충류','초식','물','바다풀을 뜯어 먹는다','알 낳을 모래밭이 물에 잠겼다.','모래 온도에 따라 새끼의 암수가 정해진다.',{np:1}),
+mk('양','🐑','포유류','초식','초원','풀을 뜯어 먹는다','목초지가 말라 흙먼지만 날린다.','깎아도 털이 해마다 다시 자란다.',{np:1}),
+mk('황소개구리','🐸','양서류','육식','물','물고기, 뱀, 다른 개구리까지 삼킨다','나는 어디서든 잘 산다. 문제라도 있나.','토종 개구리와 물고기를 마구 잡아먹는 교란종이다.',{ban:1}),
+mk('붉은귀거북','🐢','파충류','잡식','물','물풀과 물고기를 가리지 않고 먹는다','누군가 나를 강에 버렸다.','기르다가 버려져 강에 퍼진 교란종이다.',{ban:1}),
+mk('뉴트리아','🐀','포유류','초식','물','물풀을 뿌리까지 캐 먹는다','늪은 어디든 내 집이다.','늪의 풀을 뿌리째 먹어 치우는 교란종이다.',{ban:1}),
+mk('큰입배스','🐟','어류','육식','물','입에 들어가는 것은 다 삼킨다','물이 따뜻할수록 좋다.','토종 물고기를 닥치는 대로 먹는 교란종이다.',{ban:1}),
+mk('등검은말벌','🐝','곤충','육식','숲','꿀벌을 사냥해 먹는다','더워질수록 우리는 늘어난다.','꿀벌을 잡아먹어 벌통을 망치는 교란종이다.',{ban:1}),
+mk('붉은불개미','🐜','곤충','잡식','초원','벌레와 씨앗을 가리지 않고 먹는다','배에 실려 어디든 간다.','독침이 있고 빨리 불어나 위험한 교란종이다.',{ban:1}),
+mk('너구리','🦝','포유류','잡식','숲','열매, 개구리, 벌레를 가리지 않고 먹는다','서류는 내가 직접 만들었다!','무엇이든 잘 먹어 어디서나 살아남는다.',{sp:1})
+];
+const byName=n=>A.find(a=>a.n===n);
+const POOL=A.filter(a=>!a.ban&&!a.sp&&!a.np), BAN=A.filter(a=>a.ban);
+const ZONE={'숲':'숲 구역','초원':'초원 구역','사막':'사막 구역','극지':'한랭 구역','물':'수생 구역'};
+const HABL={'숲':'숲','초원':'초원 (풀밭·꽃밭)','사막':'사막','극지':'극지 (얼음 땅)','물':'물 (바다·강·물가)'};
+const DL={'초식':'초식 (풀·열매)','육식':'육식 (다른 동물)','잡식':'잡식 (둘 다)'};
+const F={photo:'사진·이름',cls:'분류',cover:'몸 덮개',legs:'다리 수',birth:'번식',diet:'먹이',hab:'살던 곳',zone:'배정 구역',comp:'같은 칸',seal:'검역 인장'};
+const ORDER=['photo','cls','cover','legs','birth','diet','hab','zone','comp','seal'];
+const LOOK={'🐅':'🦁','🦁':'🐅','🐧':'🦆','🦆':'🦢','🦢':'🦆','🐻':'🐼','🐼':'🐨','🐨':'🐻','🦋':'🐝','🐝':'🦋','🐊':'🦎','🦎':'🐊','🦌':'🦒','🐺':'🐻'};
+const FUN={cover:['초콜릿','비닐봉지','솜사탕','강철 갑옷'],legs:['100개','3개','1개','27개'],cls:['로봇','외계인','채소','공룡'],birth:['택배로 온다','나무에서 열린다','복사해서 늘어난다'],diet:['떡볶이','와이파이','돌멩이','숙제'],hab:['편의점','달나라','냉장고 속','학교 급식실'],zone:['놀이공원','교장실','우주 정거장'],photo:['🤖','🥔','👽','⛄','🧸','👻']};
+const WRONGCLS={'돌고래':'어류','펭귄':'어류','거미':'곤충','악어':'양서류','청개구리':'파충류','구렁이':'양서류','수달':'어류','사막도마뱀':'양서류','오리':'양서류'};
+const DISG=[['늑대','양','메에… 나는 평범한 양이다. 풀이 좋다. 정말이다.'],['사자','얼룩말','히히힝. 나는 얼룩말이다. 갈기가 좀 많을 뿐이다.'],['악어','오리','꽥. 나는 오리다. 입이 조금 길 뿐이다.']];
+const GIFT={'숲':['🌰','도토리 한 알'],'초원':['🌼','들꽃 한 송이'],'사막':['🌵','선인장 꽃'],'극지':['❄️','녹지 않는 얼음 조각'],'물':['🐚','조개껍데기']};
+const LETTER={'숲':'나무 그늘이 아직 남아 있었다. 오랜만에 깊이 잤다.','초원':'풀 냄새를 다시 맡았다. 여기서는 마음껏 달려도 된다.','사막':'밤이 되면 모래가 식는다. 그것만으로 충분하다.','극지':'얼음 방은 좁지만 발이 시리다. 그게 좋다.','물':'물이 맑다. 숨이 쉬어진다.'};
+const MISSIONS=[
+ {t:'바르게 5건 처리',r:5,ok:s=>s.good>=5},{t:'연속 4번 바르게 처리',r:8,ok:s=>s.max>=4},{t:'경고 1회 이하로 6건 처리',r:8,ok:s=>s.warn<=1&&s.done>=6},
+ {t:'감찰관이 지켜본다. 경고 없이 5건 처리',r:15,ok:s=>s.warn===0&&s.done>=5},{t:'교란종 2마리 반려',r:10,ok:s=>s.ban>=2},{t:'바르게 7건 처리',r:10,ok:s=>s.good>=7},{t:'6건 넘게 처리하고 정확도 80% 이상',r:15,ok:s=>s.done>=6&&s.good/s.done>=.8}];
+function rankOf(g){return g>=35?'수석 검역관':g>=20?'숙련 검역관':g>=8?'검역관':'신입 검역관'}
+function load(){try{return JSON.parse(localStorage.getItem('ark_v1'))||{}}catch(e){return{}}}
+function save(end){try{const s=load();s.dex=Array.from(new Set((s.dex||[]).concat(Array.from(G.dex))));s.ends=s.ends||[];if(end&&!s.ends.includes(end))s.ends.push(end);localStorage.setItem('ark_v1',JSON.stringify(s));return s.ends.length}catch(e){return 0}}
+const COMP_H=['사슴','얼룩말','기린','물소'],COMP_C=['늑대','호랑이','사자','악어'];
+
+/* ---------- 날짜별 설정 ---------- */
+const DAYSRC=[
+ {add:['photo','cover','legs'],tool:'mag',time:210,note:'사진, 몸 덮개, 다리 수를 대조한다.',
+  head:'방주 보호령 선포… 마지막 보호 구역, 오늘 문 연다',sub:'지구 평균 기온이 4도 올랐다. 살 곳을 잃은 동물들이 검역소 앞에 끝없이 줄을 섰다.',
+  order:['서류의 사진과 창구의 동물이 같은지 본다.','몸 덮개와 다리 수가 서류와 같은지 본다.','틀린 칸을 짚고 반려한다. 틀린 곳이 없으면 승인한다.','사정은 참작하지 않는다.'],sp:[[2,'guri']]},
+ {add:['cls','birth'],tool:'xray',time:215,note:'분류와 번식(알·새끼)을 확인한다. 분류 기준표는 규정집에 있다.',
+  head:'북극 여름 얼음, 관측 뒤 처음으로 모두 녹아',sub:'얼음 위에서 살던 동물들이 남쪽으로 내려온다. 내려와도 갈 곳은 없다.',
+  order:['분류가 옳은지 본다. 규정집의 분류 기준표를 쓴다.','알을 낳는지 새끼를 낳는지 본다.','새 장비 「투시기」: 등뼈, 숨 쉬는 곳, 몸속을 본다.','🚨 긴급 수송 표시가 뜨면 서두른다. 붉은 띠가 사라지기 전에 바르게 처리하면 포상이 있다.'],sp:[[1,'sm1'],[3,'guri']]},
+ {add:['diet','seal'],tool:'ask',time:220,note:'검역 인장과 먹이를 확인한다. 인장 견본은 규정집에 있다.',
+  head:'남쪽 숲 석 달째 산불… 피난 행렬 끝이 보이지 않아',sub:'연기가 방주의 하늘까지 덮었다. 상부는 가짜 서류가 돌고 있다고 경고했다.',
+  order:['검역 인장이 없거나 견본과 다르면 반려한다.','먹이가 옳게 적혔는지 본다.','새 장비 「문진」: 먹이와 살던 곳을 묻는다.','탈을 쓰고 다른 동물인 척하는 신청자가 있다는 첩보다. 말이 수상하면 장비를 쓴다.'],sp:[[1,'polar'],[3,'guri']]},
+ {add:['hab','zone'],time:225,note:'살던 곳과 배정 구역이 맞는지 확인한다. 배정표는 규정집에 있다.',
+  head:'바닷물 차올라 해안 관청 잠겨… 서류 발급 멈춰',sub:'서류를 받지 못한 동물은 문 앞에서 돌아서야 한다. 규정은 바뀌지 않는다.',
+  order:['살던 곳이 옳게 적혔는지 본다.','살던 곳에 맞는 구역에 배정됐는지 본다.'],sp:[[2,'bee'],[5,'peng']]},
+ {add:[],err:['banned'],time:225,note:'교란종은 서류가 완벽해도 반려한다. 사진·이름 칸을 짚는다.',
+  head:'따뜻해진 물에 교란종 급증… 토종 개구리 자취 감춰',sub:'황소개구리, 큰입배스, 뉴트리아. 더운 물에서 더 빨리 불어난다.',
+  order:['생태계 교란종은 서류가 완벽해도 반려한다.','반려할 때는 사진·이름 칸을 짚는다.','명단은 규정집에 있다.'],sp:[[1,'guri'],[3,'sm2']]},
+ {add:['comp'],time:225,note:'육식 동물과 초식 동물은 같은 칸에 태우지 않는다.',
+  head:'산호초 열에 아홉이 하얗게 죽어… 바다의 숲이 사라진다',sub:'운반 열차가 모자라 한 칸에 두 마리씩 태운다. 사고가 잇따른다.',
+  order:['육식 동물과 초식 동물은 같은 칸에 태우지 않는다.','같은 칸 동물이 무엇을 먹는지는 검역관이 알아야 한다.'],sp:[[1,'wolf'],[3,'turtle']]},
+ {add:[],time:200,note:'모든 규정을 적용한다. 오늘이 마지막 접수다.',
+  head:'방주 정원 한계… 상부 "오늘이 마지막 접수"',sub:'해가 지면 문은 닫히고, 다시 열리지 않는다.',
+  order:['모든 규정을 적용한다.','오늘 문이 닫히면 다시 열리지 않는다.'],sp:[[2,'guri7']]}
+];
+const DAYS=[];(function(){let f=[],e=[],t=[];DAYSRC.forEach(s=>{f=f.concat(s.add);const ne=s.add.filter(x=>x!=='photo'||true).concat(s.err||[]);e=e.concat(ne);if(s.tool)t=t.concat(s.tool);DAYS.push(Object.assign({},s,{fields:f.slice(),errs:e.slice(),newE:ne,tools:t.slice()}))})})();
+const TOOLS={mag:['🔍 돋보기','mag'],xray:['🦴 투시기','xray'],ask:['💬 문진','ask']};
+
+/* ---------- 상태 ---------- */
+let G=null,cur=null,timer=null,BLOCK=false,N=null,muted=false,AC=null;
+
+/* ---------- 소리 ---------- */
+function snd(k){if(muted)return;try{
+ if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+ const t=AC.currentTime,tone=(type,f1,f2,dur,vol)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur)};
+ if(k==='stamp'){tone('square',90,40,.16,.5);tone('triangle',200,60,.08,.3)}
+ else if(k==='ok'){tone('sine',660,990,.18,.2)}
+ else if(k==='bad'){tone('sawtooth',150,90,.4,.25)}
+ else if(k==='tap'){tone('square',420,null,.03,.08)}
+ else if(k==='scan'){tone('sine',300,1200,.5,.08)}
+ else if(k==='paper'){tone('triangle',900,300,.07,.08)}
+ else if(k==='tick'){tone('square',1000,null,.02,.06)}
+}catch(e){}}
+
+/* ---------- 공통 화면 ---------- */
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/800);$('stage').style.transform='translate(-50%,-50%) scale('+s+')';$('rot').style.display=(innerHeight>innerWidth*1.15)?'flex':'none'}
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));fit();
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
+let toastT=null;
+function toast(m,ms){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms||2600)}
+function openModal(html,block,cls){$('mbox').className='mbox'+(cls?' '+cls:'');$('mbox').innerHTML=html;$('modal').classList.add('on');BLOCK=!!block;$('mbox').scrollTop=0}
+function closeModal(){$('modal').classList.remove('on');BLOCK=false}
+$('modal').addEventListener('click',e=>{if(e.target===$('modal')&&!BLOCK)closeModal()});
+$('bFs').onclick=()=>{snd('tap');const d=document,el=d.documentElement;const fail=()=>toast('이 화면에서는 전체 화면을 쓸 수 없습니다. 새 창으로 열면 됩니다.',3500);
+ try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f)return fail();const p=f.call(el);if(p&&p.catch)p.catch(fail)}}catch(e){fail()}};
+$('bSnd').onclick=()=>{muted=!muted;$('bSnd').textContent=muted?'🔇 소리':'🔊 소리';snd('tap')};
+
+/* ---------- 서류 만들기 ---------- */
+function docOf(a){return{photoE:a.e,name:a.n,cls:a.c,cover:a.cv,legs:a.l,birth:a.b,diet:a.d,hab:a.h,zone:ZONE[a.h],seal:'ok',comp:null}}
+function conflict(d1,d2){return(d1==='육식'&&d2==='초식')||(d1==='초식'&&d2==='육식')}
+function other(list,cur){return pick(list.filter(x=>x!==cur))}
+function applyErr(t,doc,a){
+ const fun=Math.random()<.35?FUN[t]:null;
+ if(t==='photo'){doc.photoE=fun?pick(fun):((G.day>=3&&LOOK[a.e])||pick(POOL.filter(x=>x.e!==a.e)).e);return true}
+ if(fun){doc[t]=pick(fun);return true}
+ if(t==='cover'){doc.cover=other(['털','깃털','비늘','촉촉한 피부','단단한 껍질'],a.cv);return true}
+ if(t==='legs'){doc.legs=other([0,2,4,6,8],a.l);return true}
+ if(t==='cls'){doc.cls=WRONGCLS[a.n]||other(Object.keys(CD),a.c);return true}
+ if(t==='birth'){doc.birth=a.b==='알'?'새끼':'알';return true}
+ if(t==='diet'){doc.diet=other(['초식','육식','잡식'],a.d);return true}
+ if(t==='hab'){doc.hab=other(Object.keys(ZONE),a.h);return true}
+ if(t==='zone'){doc.zone=ZONE[other(Object.keys(ZONE),a.h)];return true}
+ if(t==='seal'){doc.seal=pick(['none','typo','sq']);return true}
+ if(t==='comp'){if(a.d==='잡식')return false;const c=byName(pick(a.d==='육식'?COMP_H:COMP_C));if(c.n===a.n)return false;doc.comp={n:c.n,d:c.d};return true}
+ return false;
+}
+function gen(bad,forceT){
+ const cfg=DAYS[G.day],fresh=l=>{const u=l.filter(x=>!G.used.has(x.n));return u.length?u:l};let a,doc;
+ if(bad){
+  const first=forceT||pick(cfg.errs);
+  if(first==='banned'){a=pick(fresh(BAN));doc=docOf(a)}
+  else{
+   a=pick(fresh(POOL));doc=docOf(a);
+   const k=G.day>=3?2+Math.floor(Math.random()*3):1+Math.floor(Math.random()*(G.day?3:2));
+   const ts=[first].concat(shuffle(cfg.errs.filter(x=>x!=='banned'&&x!==first))).slice(0,k);let n=0;
+   ts.forEach(t=>{if(applyErr(t,doc,a))n++});
+   if(!n)doc.photoE=pick(FUN.photo);
+  }
+ }else{a=pick(fresh(POOL));doc=docOf(a)}
+ if(cfg.fields.includes('comp')&&!doc.comp&&Math.random()<.45){
+  const ok=COMP_H.concat(COMP_C).map(byName).filter(c=>c.n!==a.n&&!conflict(a.d,c.d));
+  if(ok.length){const c=pick(ok);doc.comp={n:c.n,d:c.d}}
+ }
+ G.used.add(a.n);
+ return{actual:a,doc:doc,say:a.why};
+}
+function special(id){
+ const rc=byName('너구리');
+ if(id==='guri'){
+  const d={photoE:'🦝',name:'멋진 너구리 구리',cls:'용',cover:'황금 갑옷',legs:'100개',birth:'택배로 온다',diet:'떡볶이만',hab:'달나라',zone:'왕의 방',seal:'cr',comp:null};
+  const says=['서류? 내가 직접 만들었지. 다리 수 칸 봐. 많을수록 좋은 거 아냐?','어제 틀린 데 고쳐 왔어. 이번엔 분류를 멋있게 바꿨어.','인장도 찍어 왔다고! 크레파스로.','','오늘은 진짜 자신 있어. 다 맞지? 그렇지?'];
+  return{special:1,actual:rc,doc:d,inv:DAYS[G.day].fields.filter(f=>f!=='photo'&&f!=='comp'),say:says[G.day]||says[0],after:{ok:'어? 진짜? 고마워!',no:'괜찮아! 내일 또 올게!'},guri:1};
+ }
+ if(id==='guri7'){return{special:1,actual:rc,doc:docOf(rc),inv:[],say:'…이번에는 관청에서 제대로 받아 왔어. 일주일 걸렸어.',after:{ok:'들어가도 돼? 정말? …이거 받아. 모아 둔 도토리야.',no:'…또 틀렸어? 이번엔 진짜 다 맞게 썼는데.'},onGood:()=>{G.pts+=10;G.guriOk=1;toast('구리가 도토리를 두고 갔다. 보급 +10',3000)}}}
+ if(id==='polar'){const a=byName('북극곰'),d=docOf(a);d.seal='none';return{special:1,actual:a,doc:d,inv:['seal'],mercy:'polar',say:'인장을 받을 관청이 물에 잠겼다. 새끼가 상자 안에 있다. 여기까지 헤엄쳐 왔다.',after:{ok:'…이 은혜는 잊지 않겠다.',no:'…알겠다. 다시 헤엄쳐 보겠다.'}}}
+ if(id==='bee'){const a=byName('꿀벌'),d=docOf(a);d.name='꿀벌 (여왕)';d.zone='배정 불가 (정원 초과)';return{special:1,actual:a,doc:d,inv:['zone'],mercy:'bee',say:'정원이 찼다는 건 안다. 하지만 우리가 없으면 방주의 꽃은 열매를 맺지 못한다.',after:{ok:'봄이 오면 알게 될 것이다.',no:'…꽃은 누가 돌보나.'}}}
+ if(id==='turtle'){const a=byName('푸른바다거북'),d=docOf(a);d.birth='새끼';return{special:1,actual:a,doc:d,inv:['birth'],mercy:'turtle',say:'나는 마지막 푸른바다거북이다. 서류를 고쳐 줄 관청은 이제 바닷속에 있다.',after:{ok:'모래밭이 있다면, 알을 낳겠다.',no:'…그렇다면 나로 끝이다.'}}}
+ if(id==='wolf'){const a=byName('늑대'),d=docOf(a);d.comp={n:'사슴',d:'초식'};return{special:1,actual:a,doc:d,inv:['comp'],say:'우리는 친구다. 진짜다. (옆의 사슴이 떨고 있다.)',after:{ok:'잘 먹… 아니, 잘 지내겠다.',no:'쳇. 다음 열차를 타지.'}}}
+ if(id==='peng'){const a=Object.assign({},byName('펭귄'),{e:'🐧🐧🐧',stack:1});return{special:1,actual:a,doc:docOf(byName('기린')),say:'우리는… 아니, 나는 기린이다. 보다시피 키가 크다.',after:{ok:'통했다…! 얘들아, 들어가자!',no:'들켰다. 흩어져!'},anyMark:1,why2:'긴 외투 속에 펭귄 세 마리가 목말을 타고 있었습니다. 펭귄은 조류이고, 깃털로 덮여 있으며, 다리가 둘입니다.'}}
+ if(id==='sm1')return{special:1,type:'choice',e:'🕴️',say:'쉿. 상자 안은 묻지 마시오.',text:'외투 깃을 세운 남자가 창구에 상자를 올려놓는다. 서류는 없다.<br><br>"도장만 한 번 찍어 주시오. 보급 15를 드리지. 보호동 동물들 먹이가 모자라지 않소?"',
+   opts:[['받는다 (보급 +15)',()=>{G.pts+=15;G.bribes++;eco(-12);G.yest.bribe=1;return'현명하시군. 또 봅시다.'}],['거절한다',()=>'…후회할 거요.']]};
+ if(id==='sm2')return{special:1,type:'choice',e:'🕴️',say:'또 뵙는군.',text:'그 남자다. 이번 상자에서는 굵고 낮은 울음소리가 난다. 황소개구리다.<br><br>"이번엔 보급 20. 서류는 내가 다 꾸며 놨소. 도장만."',
+   opts:[['받는다 (보급 +20)',()=>{G.pts+=20;G.bribes++;eco(-14);G.yest.bribe=1;G.yest.banned=1;return'방주도 결국 장사요.'}],['거절한다',()=>'다른 창구를 찾아보지.']]};
+}
+function disguise(){const d=pick(DISG),a=byName(d[0]),m=byName(d[1]);return{actual:a,doc:docOf(m),mask:m.e,anyMark:1,say:d[2],after:{ok:'(탈 속에서 낮은 웃음소리가 난다.)',no:'쳇. 거의 속였는데.'},why2:m.n+'의 탈을 쓴 '+a.n+'였습니다. '+jo(a.n,'은','는')+' '+a.eat+'. 말이 수상하면 장비로 확인합니다.'}}
+function buildQueue(){
+ const cfg=DAYS[G.day],n=12,flags=shuffle(Array.from({length:n},(_, i)=>i%5<3)),forced=cfg.newE.slice(),q=[];if(G.day===4)forced.push('banned');
+ flags.forEach(b=>q.push(gen(b,b?forced.shift():null)));
+ if(G.day>=1)shuffle(q.map((_,i)=>i)).slice(0,2).forEach(i=>q[i].rush=G.day>=4?22:27);
+ if(G.day>=2)q.splice(1+Math.floor(Math.random()*4),0,disguise());
+ cfg.sp.forEach(([at,id])=>q.splice(Math.min(at,q.length),0,special(id)));
+ return q;
+}
+function invalid(app){
+ const on=DAYS[G.day].fields;
+ if(app.inv)return app.inv.filter(f=>on.includes(f));
+ const a=app.actual,d=app.doc,r=[],chk=(f,ok)=>{if(on.includes(f)&&!ok)r.push(f)};
+ chk('photo',d.photoE===a.e&&!(a.ban&&G.day>=4));
+ chk('cls',d.cls===a.c);chk('cover',d.cover===a.cv);chk('legs',d.legs===a.l);chk('birth',d.birth===a.b);
+ chk('diet',d.diet===a.d);chk('hab',d.hab===a.h);chk('zone',d.zone===ZONE[a.h]);chk('seal',d.seal==='ok');
+ chk('comp',!d.comp||!conflict(a.d,d.comp.d));
+ return r;
+}
+function reason(f,app){
+ const a=app.actual,d=app.doc,n=a.n;
+ if(app.why2)return app.why2;
+ if(app.guri)return'지어낸 서류는 받지 않습니다. 너구리는 포유류이고, 털로 덮여 있으며, 다리는 네 개이고, 새끼를 낳습니다.';
+ switch(f){
+  case'photo':return a.ban&&d.photoE===a.e?jo(n,'은','는')+' 생태계 교란종이라 방주에 들일 수 없습니다. '+a.fact:'서류의 사진과 창구에 온 동물이 다릅니다.';
+  case'cls':return jo(n,'은','는')+' '+a.c+'입니다. '+a.c+'는 '+CLSWHY[a.c];
+  case'cover':return n+'의 몸은 「'+a.cv+'」'+(jong(a.cv)?'으로':'로')+' 덮여 있습니다.';
+  case'legs':return n+(a.l?'의 다리는 '+a.l+'개입니다.':'에게는 다리가 없습니다.');
+  case'birth':return jo(n,'은','는')+' '+(a.b==='알'?'알을':'새끼를')+' 낳습니다.';
+  case'diet':return jo(n,'은','는')+' '+a.eat+'. 그래서 '+a.d+'입니다.';
+  case'hab':return jo(n,'이','가')+' 살던 곳은 「'+a.h+'」입니다.';
+  case'zone':return'「'+a.h+'」에서 온 동물은 '+ZONE[a.h]+'에 배정해야 합니다.';
+  case'seal':return'검역 인장이 없거나 견본과 다릅니다. 인장은 둥글고 「방주 검역」이라고 적혀 있습니다.';
+  case'comp':return n+'('+a.d+')와 '+d.comp.n+'('+d.comp.d+')는 같은 칸에 태울 수 없습니다. 먹고 먹히는 사이입니다.';
+ }return'';
+}
+
+/* ---------- 진행 ---------- */
+function newGame(){
+ G={day:0,pts:10,eco:60,done:0,good:0,bribes:0,mercy:0,streak:0,serial:140,dex:new Set(load().dex||[]),up:{},yest:{},msgs:[],adopted:0,gifts:[],medals:new Set(),ark:{'숲':[],'초원':[],'사막':[],'극지':[],'물':[]},maskC:0,banC:0,catch3:0,guriOk:0,
+  shelter:[{id:'otter',e:'🦦',n:'물이',d:'어미를 잃은 새끼 수달',alive:1,hungry:0,sick:0,sickN:0},{id:'old',e:'🐢',n:'오래',d:'등딱지가 갈라진 늙은 남생이',alive:1,hungry:0,sick:0,sickN:0},{id:'owl',e:'🦉',n:'밤이',d:'산불에 날개를 덴 올빼미',alive:1,hungry:0,sick:0,sickN:0}]};
+ showBrief();
+}
+function ser(){const o={};['day','pts','eco','done','good','bribes','mercy','streak','serial','up','yest','msgs','shelter','adopted','gifts','ark','maskC','banC','catch3','guriOk'].forEach(k=>o[k]=G[k]);o.dex=Array.from(G.dex);o.medals=Array.from(G.medals);return o}
+function fired(){G.playing=false;clearInterval(timer);cur=null;$('rush').style.display='none';
+ openModal('<h3>해임 통지 · 제3창구</h3><p>하루에 경고 네 번.<br>상부는 제3창구의 책상을 비웠다. 방주의 문은 동물을 아는 사람만 지킬 수 있다.</p><small>결말을 보려면 이날을 다시 넘겨야 한다.</small><div class="mbtn"><button class="big gray" id="fNew">처음부터</button><button class="big" id="fRe">이날 아침으로 돌아간다</button></div>',true,'cite');
+ $('fRe').onclick=()=>{snd('paper');const sn=G.snap,o=JSON.parse(sn);o.dex=new Set(o.dex);o.medals=new Set(o.medals);G=o;G.snap=sn;closeModal();showBrief()};
+ $('fNew').onclick=()=>{snd('tap');closeModal();newGame()};
+}
+function eco(v){G.eco=Math.max(0,Math.min(100,G.eco+v))}
+function showBrief(){
+ G.snap=JSON.stringify(ser());
+ const c=DAYS[G.day],y=G.yest,extra=[];
+ if(y.banned)extra.push('수생 구역에서 교란종 발견. 상부 "검역에 구멍이 뚫렸다".');
+ if(y.bribe)extra.push('구역 안에 정체 모를 상자가 풀렸다. 누가 들였는지는 아무도 모른다.');
+ if(y.polar)extra.push('한랭 구역에 북극곰 어미가 들어왔다. 새끼는 보호동이 맡았다.');
+ if(y.bee)extra.push('초원 구역에 꽃이 피었다. 벌이 돌아온 덕이다.');
+ if(y.turtle)extra.push('마지막 푸른바다거북이 수생 구역 모래밭에 알을 낳았다.');
+ if(y.warn>=3)extra.push('제3창구에서 잘못 찍힌 도장이 잇따랐다. 상부가 감찰을 예고했다.');
+ if(y.warn===0&&G.day>0)extra.push('제3창구 검역관, 어제 경고 0건.');
+ const msgs=G.msgs.concat(extra);
+ $('sBrief').innerHTML='<div class="news"><div class="mast">방주 일보</div><div class="date">2147년 · 제 '+(G.day+1)+'일 · 기온 '+(38+G.day)+'도</div><h2>'+c.head+'</h2><p>'+c.sub+'</p>'+
+  (msgs.length?'<div class="box"><b>짧은 소식</b>'+msgs.map(m=>'· '+m).join('<br>')+'</div>':'')+'</div>'+
+  '<div class="order"><h3>상부 지시 · 제 '+(G.day+1)+'일</h3><ul>'+c.order.map(o=>'<li>'+o+'</li>').join('')+'</ul><div class="sig">방주 보호령 검역총국 · 사정은 참작하지 않는다</div><button class="big" id="bGo">창구 열기</button></div>';
+ show('sBrief');$('bGo').onclick=()=>{snd('paper');beginDay()};G.msgs=[];
+}
+function beginDay(){
+ const c=DAYS[G.day];
+ G.time=c.time+(G.up.time?25:0);G.tmax=G.time;G.dWarn=0;G.dDone=0;G.dGood=0;G.dEarn=0;G.dFine=0;G.dMax=0;G.dBan=0;G.todayIn=[];G.arkBadT=[];G.newMedals=[];G.marks=new Set();G.dMis=0;G.dQuiz=0;G.today=[];G.used=new Set();G.yest={};G.queue=buildQueue();G.playing=true;G.busy=false;
+ $('tDay').textContent='제 '+(G.day+1)+'일';$('note').innerHTML='<b>오늘의 규정</b>'+c.note+'<b style="margin-top:8px">오늘의 임무 · 포상 '+MISSIONS[G.day].r+'</b>'+MISSIONS[G.day].t;
+ $('tools').innerHTML=c.tools.map(t=>'<button data-t="'+t+'">'+TOOLS[t][0]+'</button>').join('');
+ $('tools').querySelectorAll('button').forEach(b=>b.onclick=()=>useTool(b));
+ $('gifts').innerHTML='받은 선물 '+(G.gifts.length?G.gifts.join(''):'없음')+'<br>🎖 훈장 '+G.medals.size+'개';
+ show('sGame');clearInterval(timer);timer=setInterval(tick,250);
+ nextApplicant();
+ if(G.day===0)howto();
+}
+function howto(){openModal('<h3>검역관 수칙</h3><ul><li>왼쪽 창구에 동물이 오고, 오른쪽 책상에 서류가 놓인다.</li><li>서류와 동물을 견주어 본다. 🔍 돋보기를 누르면 몸 덮개와 다리 수가 「관찰 기록」에 적힌다.</li><li>틀린 칸을 <b>모두</b> 눌러 표시하고 <b>반려</b> 도장을 찍는다. 한 서류에 틀린 곳이 여러 군데일 수 있고, 많이 찾을수록 보급이 늘어난다.</li><li>틀린 곳이 없으면 <b>승인</b> 도장을 찍는다.</li><li>바르게 처리할 때마다 보급 5를 받는다. 하루에 경고 네 번이면 해임되어 그날을 다시 해야 한다.</li><li>바르게 들여보낸 동물은 방주에서 살아가고, 밤마다 쪽지와 선물을 보낸다.</li><li>보급으로 밤마다 보호동 동물들을 먹이고 돌본다.</li><li>날마다 규정이 늘어난다. 📖 규정집을 펴 보면 된다.</li><li>노란 쪽지의 「오늘의 임무」를 해내면 포상을 받는다. 밤에는 그날 만난 동물로 「야간 점검」을 본다.</li></ul><div class="mbtn"><button class="big" id="mOk">알겠다</button></div>',true);$('mOk').onclick=()=>{snd('tap');closeModal()}}
+function tick(){
+ if(!G||!G.playing||BLOCK)return;
+ if(G.time>0){G.time-=.25;if(G.time<=15&&G.time%1===0)snd('tick');if(G.time<=0){G.time=0;toast('근무 시간이 끝났다. 지금 신청자까지만 받는다.',3000)}}
+ if(cur&&cur.rush>0&&!G.busy){cur.rush-=.25;$('rushI').style.width=Math.max(0,cur.rush/cur.rush0*100)+'%';if(cur.rush<=0){$('rush').style.display='none';toast('긴급 수송 시간이 지났다. 포상은 없다.',1800)}}
+ updTop();
+}
+function updTop(){
+ const p=1-G.time/G.tmax,m=Math.floor(360+p*720),hh=String(Math.floor(m/60)).padStart(2,'0'),mm=String(Math.floor(m%60/10)*10).padStart(2,'0');
+ $('tClock').textContent='🕒 '+hh+':'+mm;$('tClock').className='tag'+(G.time<=15?' red':'');
+ $('tRank').textContent=rankOf(G.good);$('tDone').textContent=G.dDone;$('tWarn').textContent=G.dWarn+'/4';$('side').classList.toggle('gold',G.good>=20);$('tPts').textContent=G.pts;$('tEco').style.width=G.eco+'%';$('tEco').style.background=G.eco<35?'#b5483c':G.eco<55?'#c8a24a':'#5b8f57';
+}
+function nextApplicant(){
+ G.busy=false;G.marks=new Set();
+ if(G.time<=0){const i=G.queue.findIndex(x=>x.special);if(i<0){endDay();return}cur=G.queue.splice(i,1)[0]}
+ else{if(!G.queue.length)G.queue.push(gen(Math.random()<.5));cur=G.queue.shift()}
+ G.serial++;
+ const an=$('animal');an.className='animal';void an.offsetWidth;an.textContent=cur.type==='choice'?cur.e:(cur.mask||cur.actual.e);if(cur.actual&&cur.actual.stack)an.classList.add('stack');an.classList.add('in');
+ $('rush').style.display=cur.rush?'block':'none';if(cur.rush){cur.rush0=cur.rush;$('rushI').style.width='100%'}
+ $('bubble').textContent=(cur.rush?'🚨 긴급 수송 · ':'')+'「'+cur.say+'」';$('logBody').innerHTML='';
+ $('tools').querySelectorAll('button').forEach(b=>b.disabled=cur.type==='choice');
+ if(cur.type==='choice'){$('paper').innerHTML='<div class="empty">( 서류 없음 )</div>';setTimeout(()=>choice(cur),1300)}
+ else{renderDoc();snd('paper')}
+ updTop();
+}
+function val(f,d){
+ if(f==='photo')return'<span class="ph">'+d.photoE+'</span>'+d.name;
+ if(f==='legs')return typeof d.legs==='number'?(d.legs?d.legs+'개':'없음'):d.legs;
+ if(f==='diet')return DL[d.diet]||d.diet;
+ if(f==='hab')return HABL[d.hab]||d.hab;
+ if(f==='comp')return d.comp?d.comp.n:'없음';
+ if(f==='seal')return d.seal==='none'?'<span class="noseal">( 인장 없음 )</span>':'<span class="seal'+(d.seal==='sq'?' sq':d.seal==='cr'?' cr':'')+'">'+(d.seal==='typo'?'방추':'방주')+'<br>'+(d.seal==='cr'?'겅역':'검역')+'</span>';
+ return d[{cls:'cls',cover:'cover',birth:'birth',zone:'zone'}[f]];
+}
+function renderDoc(){
+ const d=cur.doc,on=DAYS[G.day].fields,p=$('paper');
+ let h='<div class="phead"><span>방주 보호령 · 입방 신청서</span><span>제 '+G.serial+'호</span></div>';
+ ORDER.forEach(f=>{if(on.includes(f))h+='<div class="row" data-f="'+f+'"><span class="k">'+F[f]+'</span><span class="v">'+val(f,d)+'</span></div>'});
+ p.innerHTML=h;p.className='paper';void p.offsetWidth;p.classList.add('in');
+ if(G.up.seal&&d.seal!=='ok'){const sr=p.querySelector('.row[data-f=seal]');if(sr)sr.classList.add('alarm')}
+ const rows=p.querySelectorAll('.row'),hgt=Math.min(60,Math.floor(532/Math.max(1,rows.length-1)));
+ rows.forEach(r=>{r.style.minHeight=(r.dataset.f==='photo'?108:hgt)+'px';r.onclick=()=>{if(G.busy)return;snd('tap');const f=r.dataset.f;if(G.marks.has(f))G.marks.delete(f);else G.marks.add(f);r.classList.toggle('mark',G.marks.has(f))}});
+}
+function useTool(b){
+ if(G.busy||!cur||cur.type==='choice'||b.disabled)return;
+ const t=b.dataset.t,a=cur.actual,bo=$('booth');b.disabled=true;snd('scan');
+ const out={mag:['몸 덮개: '+a.cv,'다리: '+(a.l?a.l+'개':'없음')],
+  xray:['등뼈: '+(a.bone?'있음':'없음'),'숨 쉬는 곳: '+a.br,'몸속: '+(a.b==='알'?'알을 낳는 몸':'새끼를 낳는 몸')],
+  ask:['먹이: "'+a.eat+'"','살던 곳: '+a.h]}[t];
+ if(t!=='ask')bo.classList.add(t);else $('bubble').textContent='「…'+a.eat+'. '+a.h+'에서 왔다.」';
+ const app=cur;
+ setTimeout(()=>{bo.classList.remove('mag','xray');if(cur!==app)return;if(app.mask&&!app.un){app.un=1;const an=$('animal');an.textContent=a.e;an.classList.remove('in');void an.offsetWidth;an.classList.add('shake');snd('bad');toast('탈이 벗겨졌다! 정체는 '+a.n+'.',2600)}out.forEach(o=>{const d=document.createElement('div');d.textContent=o;$('logBody').appendChild(d)})},G.up.fast?250:1100);
+}
+function choice(c){
+ openModal('<h3>창구에 온 사람</h3><p>'+c.text+'</p><div class="mbtn">'+c.opts.map((o,i)=>'<button class="big'+(i?' gray':'')+'" data-i="'+i+'">'+o[0]+'</button>').join('')+'</div>',true);
+ $('mbox').querySelectorAll('button').forEach(b=>b.onclick=()=>{snd('tap');const line=c.opts[+b.dataset.i][1]();closeModal();$('bubble').textContent='「'+line+'」';$('animal').classList.add('outL');updTop();setTimeout(nextApplicant,1300)});
+}
+function decide(ok){
+ if(!G||!G.playing||G.busy||BLOCK||!cur||cur.type==='choice')return;
+ if(!ok&&!G.marks.size){toast('반려하려면 서류에서 틀린 칸을 모두 눌러 표시한다.');snd('tap');return}
+ G.busy=true;snd('stamp');
+ const ink=document.createElement('div');ink.className='ink '+(ok?'ok':'no');ink.textContent=ok?'승 인':'반 려';$('paper').appendChild(ink);
+ setTimeout(()=>judge(ok),600);
+}
+function floatTxt(t,cls){const f=document.createElement('div');f.className='float '+(cls||'');f.textContent=t;$('side').appendChild(f);setTimeout(()=>f.remove(),1000)}
+function why(app,fs){if(app.why2)return app.why2;if(app.guri)return reason('cls',app);return fs.map(f=>'· <b>'+F[f]+'</b> — '+reason(f,app)).join('<br>')}
+function judge(ok){
+ const app=cur,inv=invalid(app),a=app.actual,mk=Array.from(G.marks),found=mk.filter(f=>inv.includes(f)),fals=mk.filter(f=>!inv.includes(f)),miss=(app.anyMark&&found.length)?[]:inv.filter(f=>!mk.includes(f));
+ let res;if(ok)res=inv.length?'bad':'good';else if(!inv.length)res='bad';else res=(found.length&&!miss.length&&!fals.length)?'good':'part';
+ G.done++;G.dDone++;G.dex.add(a.n);G.today.push(a.n);if(app.mask&&!app.un){app.un=1;$('animal').textContent=a.e}
+ if(app.mercy&&ok){G.mercy++;G.yest[app.mercy]=1;
+  if(app.mercy==='polar'){eco(3);G.shelter.push({id:'cub',e:'🐻‍❄️',n:'눈송이',d:'북극곰 어미가 맡긴 새끼',alive:1,hungry:0,sick:0,sickN:0})}
+  if(app.mercy==='bee')eco(10);if(app.mercy==='turtle')eco(8)}
+ if(ok&&(res==='good'||app.mercy)&&G.ark[a.h]&&!a.stack){G.ark[a.h].push(a.e);G.todayIn.push({n:a.n,h:a.h})}
+ if(res==='good'){
+  G.good++;G.dGood++;G.streak++;G.dMax=Math.max(G.dMax,G.streak);
+  if(!ok){if(a.ban){G.dBan++;G.banC++}if(app.mask)G.maskC++;if(inv.length>=3&&!app.anyMark&&!app.guri)G.catch3++}
+  const many=!ok&&inv.length>1&&!app.anyMark,base=ok?5:(app.anyMark?7:5+2*(inv.length-1)),bonus=G.streak>=3?1:0,rb=app.rush>0?4:0,pt=base+bonus+rb;G.pts+=pt;G.dEarn+=pt;eco(1);snd('ok');
+  floatTxt('+'+pt+(many?'  '+inv.length+'군데 적발':'')+(rb?'  긴급':'')+(bonus?'  연속 '+G.streak:''));
+  if(rankOf(G.good)!==rankOf(G.good-1))toast('승진 — '+rankOf(G.good)+(G.good===20?' · 금빛 도장을 받았다':''),3200);
+  if(app.onGood)app.onGood();leave(ok);
+ }else if(res==='part'){
+  G.streak=0;const pt=Math.max(1,2*found.length-fals.length);G.pts+=pt;G.dEarn+=pt;snd('ok');floatTxt('+'+pt,'half');
+  cite('사유 정정','틀린 곳 '+inv.length+'군데 가운데 <b>'+found.length+'군데</b>를 찾았습니다.'+(miss.length?'<br><br><b>놓친 곳</b><br>'+why(app,miss):'')+(fals.length?'<br><br><b>옳은데 짚은 칸</b>: '+fals.map(f=>F[f]).join(', '):''),'찾은 만큼만 보급을 지급합니다. 경고는 아닙니다.',ok,true);
+ }else{
+  G.streak=0;G.dWarn++;snd('bad');let fine='';
+  if(G.dWarn===3){const c=Math.min(5,G.pts);G.pts-=c;G.dFine+=c;fine=' 보급 '+c+' 삭감.'}
+  if(ok){eco(a.ban?-10:-4);if(a.ban){G.yest.banned=1;G.arkBadT.push({n:a.n,h:a.h});const z=G.ark[a.h];if(z&&z.length)z.pop()}}
+  const body=ok?(app.mercy?'<b>규정을 어긴 승인입니다.</b> 사정은 참작하지 않습니다.<br><br>':'<b>틀린 서류를 승인했습니다.</b> 틀린 곳은 '+inv.length+'군데였습니다.<br><br>')+why(app,inv.slice(0,4))
+   :'<b>틀린 곳이 없는 서류를 반려했습니다.</b><br><br>짚은 칸('+fals.map(f=>F[f]).join(', ')+')은 모두 옳게 적혀 있었습니다. '+a.n+': '+a.fact;
+  cite('경고장',body,'오늘 경고 '+G.dWarn+'/4.'+fine+(G.dWarn===3?' 한 번 더 받으면 해임입니다.':G.dWarn<3?' 네 번이면 해임입니다.':''),ok,false);
+ }
+ updTop();
+}
+function cite(title,body,small,ok,soft){
+ openModal('<h3>'+title+' · 제3창구</h3><p>'+body+'</p><small>'+small+'</small><div class="mbtn"><button class="big" id="mOk">확인</button></div>',true,'cite'+(soft?' soft':''));
+ $('mOk').onclick=()=>{snd('tap');closeModal();if(!soft&&G.dWarn>=4){fired();return}leave(ok)};
+}
+const RE_OK=['…고맙다.','살았다.','안에는 아직 나무가 남아 있나.','잊지 않겠다.','드디어.'],RE_NO=['…돌아갈 곳은 없다.','다시 줄을 서겠다.','알겠다.','서류가 전부인가.','…그렇군.'];
+function leave(ok){
+ const app=cur;$('bubble').textContent='「'+(app.after?app.after[ok?'ok':'no']:app.actual.ban?(ok?'고맙군. 아주 고마워.':'다른 문을 찾아보지.'):pick(ok?RE_OK:RE_NO))+'」';
+ $('animal').classList.add(ok?'outR':'outL');setTimeout(nextApplicant,app.after?1700:1000);
+}
+$('bOk').onclick=()=>decide(true);$('bNo').onclick=()=>decide(false);
+$('bPause').onclick=()=>{if(BLOCK)return;snd('tap');openModal('<h3>잠시 멈춤</h3><p>창구 문을 잠시 내렸다.</p><div class="mbtn"><button class="big" id="mOk">계속</button></div>',true);$('mOk').onclick=()=>closeModal()};
+$('bRule').onclick=()=>{if(BLOCK)return;snd('paper');rulebook()};
+function rulebook(){
+ const d=G.day;let h='<h3>검역 규정집</h3><h4>지금 적용하는 규정</h4><ul>';
+ for(let i=0;i<=d;i++)h+='<li>'+DAYS[i].note+'</li>';h+='</ul>';
+ if(d>=1)h+='<h4>분류 기준표</h4><table><tr><th>분류</th><th>몸 덮개</th><th>번식</th><th>숨 쉬는 곳</th><th>등뼈 · 다리</th></tr>'+
+  '<tr><td>포유류</td><td>털 (고래 무리는 매끈한 피부)</td><td>새끼, 젖을 먹임</td><td>허파</td><td>있음</td></tr>'+
+  '<tr><td>조류</td><td>깃털</td><td>알</td><td>허파</td><td>있음 · 다리 2</td></tr>'+
+  '<tr><td>파충류</td><td>비늘</td><td>알</td><td>허파</td><td>있음</td></tr>'+
+  '<tr><td>양서류</td><td>촉촉한 피부</td><td>알 (물속)</td><td>허파와 피부</td><td>있음</td></tr>'+
+  '<tr><td>어류</td><td>비늘</td><td>알</td><td>아가미</td><td>있음 · 지느러미</td></tr>'+
+  '<tr><td>곤충</td><td>단단한 껍질</td><td>알</td><td>숨구멍</td><td>없음 · 다리 6</td></tr>'+
+  '<tr><td>거미류</td><td>단단한 껍질</td><td>알</td><td>숨구멍</td><td>없음 · 다리 8</td></tr></table>';
+ if(d>=2)h+='<h4>먹이</h4><ul><li>초식: 풀, 잎, 열매, 꿀처럼 식물만 먹는다.</li><li>육식: 다른 동물을 먹는다. 곤충이나 물고기를 먹어도 육식이다.</li><li>잡식: 식물과 동물을 가리지 않고 먹는다.</li></ul><h4>검역 인장 견본</h4><p><span class="seal" style="vertical-align:middle;margin-right:14px">방주<br>검역</span> 둥근 모양, 「방주 검역」 네 글자. 모양이나 글자가 다르면 가짜다.</p>';
+ if(d>=3)h+='<h4>구역 배정표</h4><table><tr><th>살던 곳</th><th>배정 구역</th></tr>'+Object.keys(ZONE).map(k=>'<tr><td>'+HABL[k]+'</td><td>'+ZONE[k]+'</td></tr>').join('')+'</table>';
+ if(d>=4)h+='<h4>생태계 교란종 명단 (반입 금지)</h4><p>'+BAN.map(b=>b.e+' '+b.n).join(' · ')+'</p>';
+ if(d>=5)h+='<h4>같은 칸 규정</h4><p>육식 동물과 초식 동물은 같은 칸에 태우지 않는다. 잡식 동물은 누구와도 탈 수 있다.<br>초식: 사슴, 얼룩말, 기린, 물소 / 육식: 늑대, 호랑이, 사자, 악어</p>';
+ h+='<div class="mbtn"><button class="big gray" id="mOk">덮기</button></div>';
+ openModal(h,false);$('mOk').onclick=()=>{snd('paper');closeModal()};
+}
+
+/* ---------- 밤: 정산과 보호동 ---------- */
+function medal(id,name){if(G.medals.has(id))return;G.medals.add(id);G.pts+=5;G.newMedals.push(name)}
+function endDay(){G.playing=false;clearInterval(timer);cur=null;G.yest.warn=G.dWarn;$('rush').style.display='none';
+ const M=MISSIONS[G.day];G.dMis=M.ok({good:G.dGood,done:G.dDone,warn:G.dWarn,max:G.dMax,ban:G.dBan})?M.r:0;G.pts+=G.dMis;
+ if(G.dWarn===0&&G.dDone>=6)medal('clean','무결점의 날');if(G.maskC>=2)medal('mask','탈 벗기기 명수');if(G.banC>=4)medal('ban','교란종 사냥꾼');if(G.catch3>=3)medal('eye','매의 눈');if(G.guriOk)medal('guri','구리의 친구');if(G.mercy>=2)medal('mercy','규정 밖의 용기');
+ save();$('sNight').innerHTML='';show('sNight');quiz(0)}
+function arkMap(){return'<div class="zones">'+Object.keys(ZONE).map(k=>{const z=G.ark[k],n=z.length;return'<div class="zone"><b>'+ZONE[k]+'</b><div class="zz">'+(z.slice(-12).join('')||'·')+'</div><small>'+(n===0?'텅 빈 땅':n<=2?'발자국이 생겼다':n<=5?'숨소리가 들린다':'되살아났다')+' · '+n+'마리</small></div>'}).join('')+'</div>'}
+function arkNews(){
+ let h='<h3>방주에서 온 소식</h3>';const ins=G.todayIn;
+ if(ins.length){const nw=ins.filter(x=>!G.gifts.includes(GIFT[x.h][0])),a=pick(nw.length?nw:ins),g=GIFT[a.h];G.gifts.push(g[0]);if(new Set(G.gifts).size>=5)medal('gift','방주의 벗');
+  h+='<div class="letter"><b>'+ZONE[a.h]+'에서 '+jo(a.n,'이','가')+' 보낸 쪽지</b>「'+LETTER[a.h]+'」<br>함께 온 선물: '+g[0]+' '+g[1]+'</div><p>오늘 당신의 도장으로 방주에 들어간 동물은 '+ins.length+'마리다.</p>'}
+ else h+='<p>오늘은 방주에 들어간 동물이 없다. 문 안쪽은 조용하다.</p>';
+ G.arkBadT.forEach(b=>{h+='<p style="color:#e06a5c">· '+ZONE[b.h]+'에 '+jo(b.n,'이','가')+' 풀렸다. 먼저 와 있던 동물 하나가 자취를 감췄다.</p>'});
+ h+=arkMap();
+ if(G.newMedals.length)h+='<p style="margin-top:12px;color:#e9d28a">🎖 새 훈장: '+G.newMedals.join(', ')+' (훈장마다 보급 +5)</p>';
+ h+='<div class="mbtn"><button class="big" id="mOk">정산하러 간다</button></div>';
+ openModal(h,true);$('mOk').onclick=()=>{snd('paper');closeModal();showNight()};
+}
+function mkQ(){
+ const names=G.today.filter((n,i,a)=>a.indexOf(n)===i).filter(n=>!G.asked.includes(n)),a=byName(names.length?pick(names):pick(POOL).n);G.asked.push(a.n);
+ const t=pick(['cls','cover'].concat(['diet','birth','legs'].filter(x=>!a.amb.includes(x))));let q,opts,ans;
+ if(t==='cls'){q=a.n+'의 분류는 무엇인가?';ans=a.c;opts=shuffle([ans].concat(shuffle(Object.keys(CD).filter(x=>x!==ans)).slice(0,3)))}
+ else if(t==='cover'){q=a.n+'의 몸은 무엇으로 덮여 있나?';ans=a.cv;opts=shuffle([ans].concat(shuffle(['털','깃털','비늘','촉촉한 피부','단단한 껍질','매끈한 피부'].filter(x=>x!==ans)).slice(0,3)))}
+ else if(t==='diet'){q=jo(a.n,'은','는')+' 무엇을 먹는 동물인가?';ans=DL[a.d];opts=Object.keys(DL).map(k=>DL[k])}
+ else if(t==='birth'){q=jo(a.n,'은','는')+' 알을 낳나, 새끼를 낳나?';ans=a.b;opts=['알','새끼']}
+ else{const f=x=>x?x+'개':'없음';q=a.n+'의 다리는 몇 개인가?';ans=f(a.l);opts=[0,2,4,6,8].map(f)}
+ return{a:a,q:q,opts:opts,ans:ans};
+}
+function quiz(i){
+ if(i===0)G.asked=[];
+ if(i>=3){arkNews();return}
+ const Q=mkQ();
+ openModal('<h3>야간 점검 '+(i+1)+'/3</h3><p style="color:#8f8d82">상부가 검역관의 지식을 점검한다. 맞히면 보급 4.</p><p style="font-size:24px;margin:14px 0 6px;min-width:560px"><span style="font-size:46px;vertical-align:middle">'+Q.a.e+'</span> '+Q.q+'</p>'+Q.opts.map(o=>'<button class="qopt">'+o+'</button>').join('')+'<p id="qf" style="margin-top:14px;min-height:62px;max-width:600px"></p><div class="mbtn"><button class="big" id="mOk" style="visibility:hidden">다음</button></div>',true);
+ const bs=$('mbox').querySelectorAll('.qopt');let done=false;
+ bs.forEach(b=>b.onclick=()=>{if(done)return;done=true;const ok=b.textContent===Q.ans;if(ok){G.pts+=4;G.dQuiz+=4;snd('ok')}else snd('bad');
+  bs.forEach(x=>{if(x.textContent===Q.ans)x.classList.add('qr')});if(!ok)b.classList.add('qw');
+  $('qf').innerHTML=(ok?'<b style="color:#9fd694">맞았다. 보급 +4.</b> ':'<b style="color:#e06a5c">틀렸다.</b> 답은 「'+Q.ans+'」. ')+Q.a.n+': '+Q.a.fact;$('mOk').style.visibility='visible'});
+ $('mOk').onclick=()=>{snd('tap');closeModal();quiz(i+1)};
+}
+const UPS=[{id:'fast',n:'빠른 장비',d:'장비 결과가 바로 나온다',c:20},{id:'time',n:'연장 근무',d:'근무 시간이 25초 늘어난다',c:20},{id:'seal',n:'인장 감별기',d:'가짜 인장 칸에 붉은 불이 켜진다',c:25},{id:'toy',n:'보호동 장난감',d:'동물들의 밤이 조금 덜 무섭다',c:15}];
+const FC=()=>5+Math.floor(G.day/2),ADOPT=['솔','별','콩','달','봄','숲','결'];
+function nightCost(){let c=0;G.shelter.forEach(s=>{if(N.feed[s.id])c+=FC();if(N.med[s.id])c+=10});if(N.heat)c+=5;if(N.adopt)c+=30;UPS.forEach(u=>{if(N.up[u.id])c+=u.c});return c}
+function showNight(){
+ N={feed:{},med:{},heat:false,up:{}};let left=G.pts;const al=G.shelter.filter(s=>s.alive);
+ al.forEach(s=>{if(s.sick&&left>=10){N.med[s.id]=1;left-=10}});
+ al.forEach(s=>{if(left>=FC()){N.feed[s.id]=1;left-=FC()}});
+ if(left>=5&&al.length){N.heat=true}
+ show('sNight');drawNight();
+}
+function drawNight(){
+ const al=G.shelter.filter(s=>s.alive),cost=nightCost(),rem=G.pts-cost,M=MISSIONS[G.day];
+ let h='<h2>제 '+(G.day+1)+'일 밤 · 정산</h2><div class="ncol"><div class="pane" style="width:310px"><h3>오늘의 근무</h3><table>'+
+  '<tr><td>처리한 신청</td><td>'+G.dDone+'건</td></tr><tr><td>바르게 처리</td><td>'+G.dGood+'건</td></tr><tr><td>경고</td><td>'+G.dWarn+'회</td></tr>'+
+  '<tr><td>받은 보급</td><td>+'+G.dEarn+'</td></tr><tr><td>깎인 보급</td><td>-'+G.dFine+'</td></tr><tr><td>임무 포상</td><td>'+(G.dMis?'+'+G.dMis:'실패')+'</td></tr><tr><td>야간 점검</td><td>+'+G.dQuiz+'</td></tr><tr><td>가진 보급</td><td>'+G.pts+'</td></tr></table>'+
+  '<p style="font-size:14px;color:#8f8d82;margin-top:12px;line-height:1.6">오늘의 임무: '+M.t+'<br>지금 계급: '+rankOf(G.good)+'</p></div>'+
+  '<div class="pane" style="flex:1"><h3>보호동 · 당신이 돌보는 동물들</h3>';
+ if(!al.length)h+='<p style="font-size:19px;line-height:1.8;color:#8f8d82;margin-top:30px">보호동은 비어 있다.</p>';
+ al.forEach(s=>{h+='<div class="sh"><div class="e">'+s.e+'</div><div class="i">'+s.n+(s.hungry?'<span class="badge">굶주림</span>':'')+(s.sick?'<span class="badge">아픔</span>':'')+'<small>'+s.d+'</small></div>'+
+  (s.sick?'<button class="tg'+(N.med[s.id]?' on':'')+'" data-k="med" data-id="'+s.id+'" data-c="10">약 10</button>':'')+
+  '<button class="tg'+(N.feed[s.id]?' on':'')+'" data-k="feed" data-id="'+s.id+'" data-c="'+FC()+'">먹이 '+FC()+'</button></div>'});
+ if(al.length)h+='<div class="sh"><div class="e">🔥</div><div class="i">보호동 난방<small>끄면 밤사이 한 마리가 앓는다</small></div><button class="tg'+(N.heat?' on':'')+'" data-k="heat" data-c="5">난방 5</button></div>'+
+  '<p style="font-size:14px;color:#8f8d82;margin-top:10px;line-height:1.6">이틀 밤을 굶거나, 아픈 채로 이틀 밤을 넘기면 버티지 못한다. 식량난으로 먹이 값은 이틀마다 오른다.</p>';
+ h+='</div><div class="pane" style="width:300px"><h3>장비 구입</h3>'+UPS.map(u=>G.up[u.id]?'<div class="sh"><div class="i">'+u.n+'<small>이미 갖추었다</small></div></div>':'<div class="sh"><div class="i">'+u.n+'<small>'+u.d+'</small></div><button class="tg buy'+(N.up[u.id]?' on':'')+'" data-k="up" data-id="'+u.id+'" data-c="'+u.c+'">보급 '+u.c+'</button></div>').join('')+
+  (G.shelter.filter(x=>x.alive).length<5?'<div class="sh"><div class="i">한 마리 더 거둔다<small>돌려보낸 동물을 보호동에 들인다</small></div><button class="tg buy'+(N.adopt?' on':'')+'" data-k="adopt" data-c="30">보급 30</button></div>':'')+'<button class="tg" id="bDex" style="width:100%;margin-top:12px;color:#c9c7bb">📗 동물 도감 ('+G.dex.size+'/'+A.length+')</button></div>'+
+  '</div><div class="nfoot"><div class="rem">쓰는 보급 <b>'+cost+'</b> · 남는 보급 <b>'+rem+'</b></div><button class="big" id="bNext">'+(G.day>=6?'마지막 밤을 넘긴다':'다음 날로')+'</button></div>';
+ $('sNight').innerHTML=h;
+ $('sNight').querySelectorAll('.tg[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,id=b.dataset.id,c=+b.dataset.c,on=k==='heat'?N.heat:k==='adopt'?N.adopt:N[k][id];
+  if(!on&&G.pts-nightCost()<c){toast('보급이 모자란다.');snd('bad');return}snd('tap');if(k==='heat')N.heat=!on;else if(k==='adopt')N.adopt=!on;else N[k][id]=!on;drawNight()});
+ $('bDex').onclick=()=>dex();$('bNext').onclick=()=>{snd('paper');nextDay()};
+}
+function nextDay(){
+ G.pts-=nightCost();UPS.forEach(u=>{if(N.up[u.id])G.up[u.id]=1});const msgs=[];
+ G.shelter.filter(s=>s.alive).forEach(s=>{
+  if(N.med[s.id]){s.sick=0;s.sickN=0}else if(s.sick){s.sickN++}
+  if(N.feed[s.id])s.hungry=0;else s.hungry++;
+  if(s.hungry>=2||s.sickN>=2){s.alive=0;msgs.push('보호동의 '+s.n+'('+s.e+')'+(jong(s.n)?'이':'가')+' 밤사이 버티지 못했다.')}
+ });
+ const al=G.shelter.filter(s=>s.alive);
+ if(!N.heat){const c=al.filter(s=>!s.sick);if(c.length){const s=pick(c);s.sick=1;s.sickN=0;msgs.push('난방이 꺼진 밤, '+s.n+'('+s.e+')'+(jong(s.n)?'이':'가')+' 앓기 시작했다.')}}
+ if(G.up.toy&&al.length){const s=pick(al);msgs.push('보호동의 '+s.n+'('+s.e+')'+(jong(s.n)?'이':'가')+' 장난감 공을 안고 잠들었다.')}
+ if(N.adopt){const a=pick(POOL.filter(x=>x.c==='포유류'||x.c==='조류')),nm=ADOPT[G.shelter.length%ADOPT.length];G.shelter.push({id:'ad'+G.shelter.length,e:a.e,n:nm,d:'창구에서 돌려보냈던 '+a.n,alive:1,hungry:0,sick:0,sickN:0});G.adopted=(G.adopted||0)+1;msgs.push('검역관이 돌려보냈던 '+a.n+' 한 마리를 보호동에 거두었다. 이름은 '+nm+'.')}
+ const scripted={1:'owl',4:'otter'}[G.day];
+ if(scripted){const s=G.shelter.find(x=>x.id===scripted);if(s&&s.alive&&!s.sick){s.sick=1;s.sickN=0;msgs.push(scripted==='owl'?'밤이(🦉)의 덴 날개가 덧났다. 약이 필요하다.':'물이(🦦)가 더러워진 물을 마시고 앓는다. 약이 필요하다.')}}
+ G.msgs=msgs;G.day++;
+ if(G.day>=7)showEnd();else showBrief();
+}
+function dex(){
+ openModal('<h3>동물 도감 · '+G.dex.size+'/'+A.length+'</h3><div class="dex">'+A.map(a=>G.dex.has(a.n)?'<div><span class="e">'+a.e+'</span><b>'+a.n+'</b> · '+a.c+(a.ban?' · 교란종':'')+'<br>'+a.fact+'</div>':'<div class="un">?</div>').join('')+'</div><div class="mbtn"><button class="big gray" id="mOk">덮기</button></div>',false);
+ $('mOk').onclick=()=>closeModal();
+}
+
+/* ---------- 결말 ---------- */
+function showEnd(){
+ const acc=G.done?G.good/G.done:0,alive=G.shelter.filter(s=>s.alive).length,inArk=Object.keys(G.ark).reduce((n,k)=>n+G.ark[k].length,0);let t,x;
+ G.newMedals=[];if(alive===G.shelter.length)medal('keeper','보호동 지킴이');
+ if(G.bribes>=2){t='밀수꾼의 친구';x='상자 두 개가 당신의 도장을 지나 방주로 들어갔다. 보급은 늘었고, 습지에서는 밤마다 낯선 울음소리가 난다. 토종 개구리 소리는 더 들리지 않는다.'}
+ else if(G.eco<35){t='무너진 방주';x='들여서는 안 될 것이 들어왔고, 구역은 뒤섞였다. 방주는 문밖의 더위가 아니라 문 안쪽에서부터 무너졌다.'}
+ else if((G.mercy+G.adopted)>=2&&alive>=3){t='방주의 수호자';x='당신은 규정을 알았고, 규정이 닿지 않는 곳도 알았다. 방주의 초원에 다시 벌이 날고, 보호동의 동물들은 겨울을 넘겼다.'}
+ else if(G.mercy===0&&!G.adopted){t='완벽한 톱니바퀴';x='당신은 한 번도 규정을 어기지 않았다. 상부는 훈장을 보냈다. 문밖에 남은 발자국은 아무도 세지 않았다.'}
+ else{t='버티는 사람';x='완벽하지는 않았다. 그래도 당신은 날마다 창구에 앉았고, 방주는 오늘도 문을 닫지 않았다.'}
+ const nEnd=save(t);
+ $('sEnd').innerHTML='<h2>근무 기록 · 결말</h2><h1>'+t+'</h1><div class="txt" style="margin-bottom:10px">'+x+'</div><div style="width:900px;margin:0 auto 14px">'+arkMap()+'</div><div class="stats">'+
+  '<div class="tag">방주에 들인 동물 <b>'+inArk+'마리</b></div><div class="tag">정확도 <b>'+Math.round(acc*100)+'%</b></div><div class="tag">방주 생태 <b>'+G.eco+'</b></div><div class="tag">보호동 생존 <b>'+alive+'/'+G.shelter.length+'</b></div><div class="tag">계급 <b>'+rankOf(G.good)+'</b></div><div class="tag">선물 <b>'+(G.gifts.join('')||'없음')+'</b></div><div class="tag">🎖 훈장 <b>'+G.medals.size+'개</b></div></div>'+
+  '<div class="epi" style="margin-bottom:14px">이 이야기는 2147년의 것이다. 아직은 일어나지 않았다.<br>결말은 다섯 가지다. 다른 도장을 찍으면 다른 방주가 남는다.'+(nEnd?' (모은 결말 '+nEnd+'/5)':'')+'</div>'+
+  '<button class="big gray" id="eDex" style="margin-right:14px">📗 도감 보기</button><button class="big" id="eRe">처음부터 다시</button>';
+ show('sEnd');$('eDex').onclick=()=>dex();$('eRe').onclick=()=>{snd('tap');newGame()};
+}
+$('bStart').onclick=()=>{snd('paper');newGame()};
+(function(){const r=load();if((r.ends&&r.ends.length)||(r.dex&&r.dex.length))$('tRec').textContent='모은 결말 '+((r.ends||[]).length)+'/5 · 도감 '+((r.dex||[]).length)+'/'+A.length})();
+</script>
+</body>
+</html>

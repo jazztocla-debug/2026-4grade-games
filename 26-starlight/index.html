@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>별빛 숲 대모험</title>
+<meta name="claude:search" content="초등학생용 메타픽션 어드벤처 게임. 가짜 컴퓨터 바탕화면 위에 '별빛 숲 대모험'이라는 미완성 게임 창이 떠 있고, 여우 토리가 화면 밖의 플레이어를 알아보고 말을 건다. 게임 창 밖의 쪽지, 휴지통, 작업표시줄 시계, 창 최소화 같은 바깥 세상을 이용해 퍼즐을 푼다. OneShot 같은 제4의 벽을 깨는 게임.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Jua&family=Nanum+Gothic+Coding:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1d1a2b;--desk1:#4f7fb8;--desk2:#8fb7d8}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+body{font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 바탕화면 */
+#desktop{position:fixed;inset:0 0 44px 0;background:radial-gradient(ellipse at 70% 20%,#a9cfe8 0,transparent 55%),linear-gradient(160deg,#3f6fa8,#6f9fcb 55%,#9cc3d9);overflow:hidden}
+#desktop::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 14px,transparent 14px 28px);pointer-events:none}
+.icon{position:absolute;width:88px;padding:6px 4px;text-align:center;border-radius:8px;cursor:pointer;z-index:2;color:#fff;font-size:13px;line-height:1.25;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.icon:hover,.icon:focus-visible{background:rgba(255,255,255,.18);outline:none}
+.icon svg{display:block;margin:0 auto 4px;width:46px;height:46px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.icon.new{animation:pop .5s}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+
+/* 창 */
+.win{position:absolute;background:#f6f2e8;border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.25);overflow:hidden;z-index:10}
+.bar{height:34px;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;background:linear-gradient(#5b4b8a,#43356e);color:#fff;font-size:14px;cursor:grab;touch-action:none}
+.bar .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar button{width:34px;height:26px;border:0;border-radius:6px;background:rgba(255,255,255,.16);color:#fff;font-size:15px;cursor:pointer}
+.bar button.x:hover{background:#e0485a}
+.bar button:focus-visible{outline:2px solid #ffe27a}
+.win.err .bar{background:linear-gradient(#b8384a,#8c2333)}
+.win .body{padding:16px 18px;font-size:16px}
+.note{font-family:"Nanum Gothic Coding",monospace;white-space:pre-wrap;background:#fffdf6;min-height:180px;line-height:1.7;font-size:16px;color:#222;user-select:text;-webkit-user-select:text}
+.btn{font:inherit;font-size:16px;padding:9px 16px;min-height:44px;border-radius:8px;border:2px solid #43356e;background:#fff;color:#43356e;cursor:pointer}
+.btn.main{background:#43356e;color:#fff}
+.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.trashrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #c9bfa8}
+.trashrow span{flex:1}
+
+/* 작업표시줄 */
+#taskbar{position:fixed;left:0;right:0;bottom:0;height:44px;background:rgba(24,20,44,.92);display:flex;align-items:center;gap:6px;padding:0 8px;color:#fff;z-index:9000}
+#taskbar .tb{height:34px;padding:0 12px;border:0;border-radius:6px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px}
+#taskbar .tb.on{background:rgba(255,255,255,.28)}
+#clock{margin-left:auto;font-size:14px;text-align:right;line-height:1.15;padding:0 6px}
+#clock.blink{animation:blink 1s 4}
+@keyframes blink{50%{background:#ffe27a;color:#222;border-radius:6px}}
+</style>
+</head>
+<body>
+
+<div id="desktop"></div>
+
+<!-- 게임 창 -->
+<style>
+#gameWin{z-index:20}
+#stage{position:relative;overflow:hidden;background:#111;font-family:"Jua",sans-serif}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#tori .tbody{transition:transform .2s}
+#tori.walking .tbody{animation:bob .28s infinite alternate}
+@keyframes bob{to{transform:translateY(-4px)}}
+#tori .hl{opacity:0}#tori.look .hl{opacity:1}
+.float{animation:flo 2.4s ease-in-out infinite alternate}
+@keyframes flo{to{transform:translateY(-10px)}}
+.jit{animation:jit .2s steps(2) infinite}
+@keyframes jit{50%{transform:translate(3px,-2px)}}
+.twinkle{animation:tw 2s infinite alternate}
+@keyframes tw{to{opacity:.25}}
+.glitch #stage{animation:gl .16s steps(2) infinite}
+@keyframes gl{0%{transform:translate(3px,-1px);filter:hue-rotate(60deg) saturate(2)}50%{transform:translate(-4px,2px);filter:invert(.15) hue-rotate(-80deg)}100%{transform:translate(1px,2px)}}
+.glitch #desktop{animation:gl .3s steps(2) infinite}
+
+#dlg{position:absolute;left:3%;right:3%;bottom:4%;min-height:28%;background:rgba(20,16,40,.9);border:3px solid #fff;border-radius:14px;color:#fff;padding:1.1em 1.3em .9em;font-size:1em;line-height:1.5;z-index:5}
+#dlg.hidden{display:none}
+#dlgName{position:absolute;top:-1.15em;left:1em;padding:.12em .8em;border-radius:8px;background:#fff;color:#222;font-size:.9em}
+#dlgName:empty{display:none}
+#dlgText{font-size:1.15em;min-height:2.4em;white-space:pre-wrap}
+#dlgMore{position:absolute;right:.8em;bottom:.3em;animation:flo .5s infinite alternate}
+#dlg.sp-tori{border-color:#ffb36b}#dlg.sp-tori #dlgName{background:#ffb36b}
+#dlg.sp-nemo{border-color:#9fd8ff;background:rgba(5,8,14,.95);font-family:"Nanum Gothic Coding",monospace}#dlg.sp-nemo #dlgName{background:#9fd8ff}
+#dlg.sp-bandi{border-color:#fff27a}#dlg.sp-bandi #dlgName{background:#fff27a}
+#dlg.sp-sys{border-color:#c3b8ff}#dlg.sp-sys #dlgName{background:#c3b8ff}
+#dlg.sp-narr #dlgText{color:#e9e2ff;font-family:"Gowun Dodum",sans-serif}
+#dlg.sp-town{border-color:#b6e3a1}#dlg.sp-town #dlgName{background:#b6e3a1}
+#dlgOpts{display:flex;flex-wrap:wrap;gap:.6em;margin-top:.5em}
+#dlgOpts button{font:inherit;font-size:1.05em;padding:.35em 1em;min-height:44px;border-radius:10px;border:2px solid #fff;background:#3a2f6e;color:#fff;cursor:pointer}
+#dlgOpts button:hover,#dlgOpts button:focus-visible{background:#ffb36b;color:#222;outline:none}
+#dlgOpts input{font:inherit;font-size:16px;padding:.35em .7em;border-radius:10px;border:2px solid #fff;min-height:44px;width:14em;max-width:100%}
+
+#titleUI{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6em;z-index:4}
+#titleUI.hidden{display:none}
+#titleUI .logo{font-size:3.4em;color:#fff6c8;text-shadow:0 4px 0 #6b3fa0,0 0 22px rgba(255,240,160,.7);line-height:1.05;text-align:center}
+#titleUI .sub{font-size:.85em;color:#cfc6ff;letter-spacing:.1em;margin-bottom:1em}
+#titleUI button{font:inherit;font-size:1.25em;width:9em;min-height:44px;padding:.3em;border-radius:12px;border:3px solid #fff;background:rgba(80,50,140,.8);color:#fff;cursor:pointer}
+#titleUI button:hover,#titleUI button:focus-visible{background:#ffb36b;color:#222;outline:none}
+#titleUI .ver{position:absolute;right:1em;bottom:.6em;color:#9f95cc;font-size:.75em}
+#titleUI.broken .logo{animation:jit .25s steps(2) infinite;color:#cfe9ff}
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:8}
+#fade.on{opacity:1;pointer-events:auto}
+</style>
+<div class="win" id="gameWin">
+  <div class="bar" data-drag="gameWin"><span class="t">⭐ 별빛 숲 대모험</span><button class="m" id="gMin" aria-label="창 내리기">─</button><button class="x" id="gClose" aria-label="창 닫기">✕</button></div>
+  <div id="stage">
+    <svg id="scene" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice"></svg>
+    <div id="titleUI">
+      <div class="logo">별빛 숲<br>대모험</div>
+      <div class="sub">STARLIGHT FOREST ADVENTURE</div>
+      <button id="btnCont">이어하기</button>
+      <button id="btnNew">새 게임</button>
+      <div class="ver">ver 0.9 (미완성)</div>
+    </div>
+    <div id="dlg" class="hidden"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgOpts"></div><div id="dlgMore">▼</div></div>
+    <div id="fade"></div>
+  </div>
+</div>
+
+<!-- 바탕화면 위 토리 (엔딩) -->
+<style>
+#deskTori{position:fixed;width:110px;height:110px;z-index:8000;pointer-events:none;transition:left 6s linear}
+#deskTori svg{width:100%;height:100%;overflow:visible}
+#bubble{position:fixed;z-index:8001;max-width:300px;background:#fff;border:3px solid #ffb36b;border-radius:14px;padding:10px 14px;font-family:"Jua",sans-serif;font-size:18px;line-height:1.4;box-shadow:0 6px 16px rgba(0,0,0,.3);cursor:pointer}
+#bubble.hidden,#deskTori.hidden{display:none}
+#endCap{position:fixed;left:0;right:0;top:40%;text-align:center;font-family:"Gaegu",cursive;font-size:42px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);opacity:0;transition:opacity 2s;pointer-events:none;z-index:7000}
+#rotate{position:fixed;inset:0;background:#221a3d;color:#fff;display:none;align-items:center;justify-content:center;text-align:center;font-family:"Jua",sans-serif;font-size:22px;z-index:99999;padding:30px}
+@media (orientation:portrait) and (max-width:700px){#rotate{display:flex}}
+</style>
+<div id="deskTori" class="hidden"></div>
+<div id="bubble" class="hidden"></div>
+<div id="endCap">— 끝 —</div>
+<div id="rotate">화면을 가로로 돌려 주세요 ↻<br><br><span style="font-size:16px;opacity:.8">…그래야 토리가 너를 잘 볼 수 있대.</span></div>
+
+<div id="taskbar">
+  <button class="tb on" id="tbGame">⭐ 별빛 숲 대모험</button>
+  <button class="tb" id="tbSound" aria-label="소리">🔊</button>
+  <div id="clock"></div>
+</div>
+
+<script>
+{
+/* ───────── 1. 상태 저장 ───────── */
+const KEY='byeolbit-forest-v1';
+const IN_PROGRESS=['forest','village','hill','reset','bridge','blank','closing'];
+function fresh(){return{name:'',stage:'title0',room:'',loops:0,flags:{},files:{ending:'trash',maker:'trash'},filePos:{},sentence:'',endedAt:'',reloads:0,pendingReload:false,sound:true,newPressed:0};}
+let S=fresh();
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(fresh(),JSON.parse(r));}catch(e){}
+if(IN_PROGRESS.includes(S.stage)){S.reloads++;S.pendingReload=true;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+save();
+
+/* ───────── 2. 도구 ───────── */
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function jong(s){const c=s.charCodeAt(s.length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28!==0;}
+const PAIRS={'이':['이','가'],'가':['이','가'],'은':['은','는'],'는':['은','는'],'을':['을','를'],'를':['을','를'],'아':['아','야'],'야':['아','야'],'과':['과','와'],'와':['과','와']};
+function fill(t){return t.replace(/\{name(이|가|은|는|을|를|아|야|과|와)?\}/g,(m,j)=>{const n=S.name||'너';if(!j)return n;const p=PAIRS[j];return n+(jong(n)?p[0]:p[1]);}).replace(/\{s\}/g,S.sentence);}
+function nowInfo(){const d=new Date();const h=d.getHours(),m=d.getMinutes();return{d,h,m,h12:h%12||12,ampm:h<12?'오전':'오후',str:`${h<12?'오전':'오후'} ${h%12||12}시 ${String(m).padStart(2,'0')}분`,date:`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`};}
+
+/* ───────── 3. 소리 ───────── */
+let AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,d=.12,type='square',v=.05,delay=0){if(!S.sound)return;const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(a.destination);const t=a.currentTime+delay;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.02);}
+const SFX={
+  blip:()=>tone(660,.04,'square',.025),
+  ding:()=>{tone(988,.25,'sine',.08);tone(1318,.35,'sine',.06,.12);},
+  ok:()=>{[523,659,784,1046].forEach((f,i)=>tone(f,.18,'triangle',.07,i*.09));},
+  no:()=>{tone(200,.2,'sawtooth',.05);tone(150,.25,'sawtooth',.05,.1);},
+  err:()=>{tone(300,.12,'square',.07);tone(220,.18,'square',.07,.12);},
+  chime:()=>{[784,659,523,392].forEach((f,i)=>tone(f,.5,'sine',.07,i*.35));},
+  glitch:()=>{for(let i=0;i<8;i++)tone(100+Math.random()*900,.05,'sawtooth',.04,i*.05);}
+};
+document.addEventListener('pointerdown',()=>ac(),{once:true});
+
+/* ───────── 4. 창 관리 ───────── */
+let zTop=30;
+function front(w){w.style.zIndex=++zTop;}
+const gameWin=$('gameWin'),stage=$('stage');
+let gameMin=false,gameClosed=false,minAt=0;
+function setupDrag(bar,win){
+  bar.addEventListener('pointerdown',e=>{
+    if(e.target.tagName==='BUTTON')return;
+    front(win);const r=win.getBoundingClientRect();const ox=e.clientX-r.left,oy=e.clientY-r.top;
+    bar.setPointerCapture(e.pointerId);
+    const mv=ev=>{win.dataset.moved=1;win.style.left=Math.max(-r.width+80,Math.min(innerWidth-80,ev.clientX-ox))+'px';win.style.top=Math.max(0,Math.min(innerHeight-90,ev.clientY-oy))+'px';};
+    const up=()=>{bar.removeEventListener('pointermove',mv);bar.removeEventListener('pointerup',up);};
+    bar.addEventListener('pointermove',mv);bar.addEventListener('pointerup',up);
+  });
+  win.addEventListener('pointerdown',()=>front(win));
+}
+setupDrag(gameWin.querySelector('.bar'),gameWin);
+
+function makeWin(id,title,html,w,opts={}){
+  let win=$(id);if(win){front(win);win.classList.remove('shake');void win.offsetWidth;win.classList.add('shake');return win;}
+  win=document.createElement('div');win.className='win'+(opts.err?' err':'');win.id=id;
+  win.innerHTML=`<div class="bar"><span class="t">${esc(title)}</span><button class="x" aria-label="닫기">✕</button></div><div class="body">${html}</div>`;
+  win.style.width=Math.min(w,innerWidth-20)+'px';
+  const x=opts.x??(innerWidth-Math.min(w,innerWidth-20))/2+(Math.random()*60-30);
+  const y=opts.y??Math.max(10,(innerHeight-44)/2-160+(Math.random()*40-20));
+  win.style.left=x+'px';win.style.top=y+'px';
+  document.body.appendChild(win);front(win);
+  setupDrag(win.querySelector('.bar'),win);
+  win.querySelector('.x').onclick=()=>{win.remove();opts.onClose&&opts.onClose();};
+  return win;
+}
+
+/* ───────── 5. 바탕화면 아이콘·파일 ───────── */
+const ICONS={
+  trash:full=>`<svg viewBox="0 0 48 48"><path d="M12 14h24l-2 28H14z" fill="#dfe6ee" stroke="#5a6b7c" stroke-width="2"/><rect x="9" y="9" width="30" height="5" rx="2" fill="#b7c3cf" stroke="#5a6b7c" stroke-width="2"/><rect x="19" y="5" width="10" height="4" rx="1" fill="#b7c3cf"/>${full?'<path d="M15 14q4-8 9-3q5-7 10 3z" fill="#f3d27a" stroke="#a88a2a"/><rect x="18" y="8" width="9" height="7" fill="#fff" stroke="#999" transform="rotate(-15 22 11)"/>':''}<path d="M19 19v18M24 19v18M29 19v18" stroke="#8a99a8" stroke-width="2"/></svg>`,
+  gear:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="13" fill="#c9d3df" stroke="#4c5a69" stroke-width="3" stroke-dasharray="6 3.2"/><circle cx="24" cy="24" r="6" fill="#4c5a69"/></svg>`,
+  game:`<svg viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="36" rx="8" fill="#43356e"/><path d="M24 12l3.5 7.5 8 1-6 5.5 1.6 8L24 30l-7.1 4 1.6-8-6-5.5 8-1z" fill="#ffe27a"/></svg>`,
+  txt:`<svg viewBox="0 0 48 48"><path d="M10 4h20l8 8v32H10z" fill="#fff" stroke="#6b7785" stroke-width="2"/><path d="M30 4v8h8" fill="#e5e9ee" stroke="#6b7785" stroke-width="2"/><path d="M15 20h18M15 26h18M15 32h12" stroke="#9aa6b3" stroke-width="2"/></svg>`,
+  letter:`<svg viewBox="0 0 48 48"><rect x="5" y="11" width="38" height="27" rx="3" fill="#fff4e3" stroke="#d27b2f" stroke-width="2"/><path d="M5 13l19 14 19-14" fill="none" stroke="#d27b2f" stroke-width="2"/><circle cx="24" cy="27" r="4" fill="#ee6a6a"/></svg>`,
+  img:`<svg viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="32" rx="3" fill="#dff3ff" stroke="#4d7ea8" stroke-width="2"/><path d="M8 34l10-12 8 8 6-6 8 10z" fill="#6fae6a"/><circle cx="34" cy="16" r="4" fill="#ffd34d"/></svg>`
+};
+const FILES={
+  memo:{name:'숲문_쪽지.txt',icon:'txt',text:()=>`누군가 이 쪽지를 읽는다면…\n\n숲 입구 문의 번호는\n\n        7   2   5\n\n토리를 잘 부탁해.\n                 — 만든 사람`},
+  maker:{name:'만든_사람의_메모.txt',icon:'txt',text:()=>`토리에게.\n\n미안해. 끝까지 만들지 못했어.\n숲도, 마을도, 언덕도 만들었는데\n마지막 장면은 도저히 못 쓰겠더라.\n\n언젠가 누군가가\n나 대신 끝을 써 줬으면 좋겠다.\n\n          — 별빛 숲 대모험을 만든 사람`},
+  ending:{name:'엔딩.txt',icon:'txt',text:()=>S.sentence?`「${S.sentence}」\n\n                — ${S.name} 씀`:`(비어 있음)\n\n\n\n\n…끝은 아직 아무도 쓰지 않았다.`},
+  bridge:{name:'다리.png',icon:'img'},
+  letter:{name:'토리의_편지.txt',icon:'letter',text:()=>`${S.name}에게\n\n안녕, 나 토리야.\n\n${S.endedAt},\n너는 내 이야기의 끝을 써 줬어.\n\n  「${S.sentence}」\n\n나는 이제 숲 입구에서 깨어나지 않아.\n가끔 화면 구석을 봐 줘.\n내가 지나가고 있을지도 몰라.\n\n이 이야기는 한 번뿐이야.\n그래서 소중해.\n\n                          — 토리`}
+};
+const desk=$('desktop');
+let newIcon=null;
+function renderDesk(){
+  const trashFull=Object.values(S.files).includes('trash');
+  const fixed=[['trash','휴지통',ICONS.trash(trashFull),openTrash],['set','설정',ICONS.gear,openSettings],['game','별빛 숲 대모험',ICONS.game,openGame]];
+  let html='',slot=0;
+  for(const [id,label,svg] of fixed){html+=`<div class="icon" tabindex="0" data-i="${id}" style="left:12px;top:${12+slot*96}px">${svg}${esc(label)}</div>`;slot++;}
+  for(const k of Object.keys(S.files)){
+    if(S.files[k]!=='desk')continue;
+    const f=FILES[k];let pos;
+    if(S.filePos[k]){pos=`left:${S.filePos[k][0]*100}%;top:${S.filePos[k][1]*100}%`;}
+    else{pos=`left:${12+(slot>5?100:0)}px;top:${12+(slot%6)*96}px`;slot++;}
+    html+=`<div class="icon${newIcon===k?' new':''}" tabindex="0" data-f="${k}" style="${pos}">${ICONS[f.icon]}${esc(f.name)}</div>`;
+  }
+  desk.innerHTML=html;newIcon=null;
+  desk.querySelectorAll('.icon').forEach(el=>{
+    const act=()=>{SFX.blip();if(el.dataset.i){({trash:openTrash,set:openSettings,game:openGame})[el.dataset.i]();}else openFile(el.dataset.f);};
+    el.onclick=act;el.onkeydown=e=>{if(e.key==='Enter')act();};
+  });
+}
+function spawnFile(k,behindGame){
+  if(S.files[k]==='desk')return;
+  S.files[k]='desk';
+  if(behindGame){const r=gameWin.getBoundingClientRect();S.filePos[k]=[(r.left+r.width*.56)/innerWidth,(r.top+r.height*.38)/innerHeight];}
+  newIcon=k;save();renderDesk();SFX.ding();
+}
+function openFile(k){
+  const f=FILES[k];
+  if(f.icon==='img'){
+    makeWin('w-'+k,f.name,`<svg viewBox="0 0 300 140" style="width:100%;background:#cfeefa;border-radius:6px">${bridgeSVG(0,0,300,140)}</svg><p style="margin:.6em 0 0;font-size:14px;color:#665">별빛 숲 대모험 / 그림 / 다리.png</p>`,380);
+  }else{
+    makeWin('w-'+k,f.name+' - 메모장',`<div class="note">${esc(f.text())}</div>`,420);
+  }
+  if(k==='memo')S.flags.memoRead=true;
+  if(k==='maker'&&!S.flags.makerRead){S.flags.makerRead=true;if(IN_PROGRESS.includes(S.stage)&&S.stage!=='reset')pending.push([['tori','{name아}, 방금 뭐 읽었어?'],['tori','…나를 만든 사람이 쓴 거라고? 뭐라고 쓰여 있었어?'],['tori','끝을 못 썼다고…? 그래서 이 세계가 끝이 없는 거구나.']]);}
+  if(k==='ending'&&!S.flags.endingRead&&!S.sentence){S.flags.endingRead=true;if(IN_PROGRESS.includes(S.stage)&&S.stage!=='reset')pending.push([['tori','엔딩…? 그 파일, 안에 뭐가 있어?'],['tori','…텅 비어 있다고? 그럼 내 이야기의 끝은, 아직 아무도 안 쓴 거네.']]);}
+  save();
+}
+function openTrash(){
+  const items=Object.keys(S.files).filter(k=>S.files[k]==='trash');
+  const html=items.length?items.map(k=>`<div class="trashrow">${ICONS[FILES[k].icon].replace('<svg','<svg width="34" height="34"')}<span>${esc(FILES[k].name)}</span><button class="btn" data-r="${k}">되살리기</button></div>`).join(''):'<p>휴지통이 비어 있습니다.</p>';
+  $('w-trash')&&$('w-trash').remove();
+  const w=makeWin('w-trash','휴지통',html,430);
+  w.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const k=b.dataset.r;S.files[k]='desk';delete S.filePos[k];newIcon=k;save();renderDesk();SFX.ok();w.remove();openTrash();if(k==='bridge')onBridgeRestored();});
+}
+function openSettings(){
+  $('w-set')&&$('w-set').remove();
+  const w=makeWin('w-set','설정',`<p style="margin-top:0">소리 <button class="btn" id="sSound">${S.sound?'켜짐':'꺼짐'}</button></p><hr style="border:0;border-top:1px solid #d8cfb8"><p><b>모든 기억 지우기</b> <span style="font-size:14px;color:#776">(선생님용 · 처음 상태로 되돌림)</span></p><div id="sReset"><button class="btn">기억 지우기</button></div>`,400);
+  w.querySelector('#sSound').onclick=e=>{S.sound=!S.sound;save();e.target.textContent=S.sound?'켜짐':'꺼짐';$('tbSound').textContent=S.sound?'🔊':'🔇';};
+  w.querySelector('#sReset button').onclick=()=>{
+    const box=w.querySelector('#sReset');
+    box.innerHTML=`<p style="color:#a2283a">정말 지울까요? 토리가 ${esc(S.name||'너')}${S.name?(jong(S.name)?'을':'를'):'를'} 잊어버립니다.</p><button class="btn main" id="yes">지우기</button> <button class="btn" id="no">그만두기</button>`;
+    box.querySelector('#no').onclick=()=>openSettings();
+    box.querySelector('#yes').onclick=()=>{try{localStorage.removeItem(KEY);}catch(e){}S=fresh();save();location.reload();};
+  };
+}
+$('tbSound').textContent=S.sound?'🔊':'🔇';
+$('tbSound').onclick=()=>{S.sound=!S.sound;save();$('tbSound').textContent=S.sound?'🔊':'🔇';};
+
+/* ───────── 6. 게임 창 크기 ───────── */
+let SW=800;
+function layout(){
+  const vw=innerWidth,vh=innerHeight-44;
+  const availW=vw-120-14,availH=vh-14-34;
+  let w=Math.min(availW,availH*16/9,1000);w=Math.max(300,w);
+  SW=w;const h=w*9/16;
+  stage.style.width=w+'px';stage.style.height=h+'px';stage.style.fontSize=(w*.023)+'px';
+  gameWin.style.width=w+'px';
+  if(!gameWin.dataset.moved){gameWin.style.left=(116+(availW-w)/2)+'px';gameWin.style.top=(7+(availH-h)/2)+'px';}
+}
+addEventListener('resize',layout);
+
+function minimizeGame(){if(gameMin)return;gameMin=true;minAt=Date.now();gameWin.style.display='none';$('tbGame').classList.remove('on');}
+function restoreGame(){
+  const was=gameMin||gameClosed;const away=Date.now()-minAt;
+  gameMin=false;gameClosed=false;gameWin.style.display='';$('tbGame').style.display='';$('tbGame').classList.add('on');front(gameWin);
+  if(was)onWatchAgain(away);
+}
+function openGame(){if(S.stage==='ended'&&gameClosed){showEpilogue();}restoreGame();}
+$('gMin').onclick=e=>{e.stopPropagation();SFX.blip();minimizeGame();};
+$('tbGame').onclick=()=>{SFX.blip();if(gameMin||gameClosed)openGame();else if(+gameWin.style.zIndex<zTop)front(gameWin);else minimizeGame();};
+$('gClose').onclick=e=>{e.stopPropagation();onCloseClicked();};
+
+/* ───────── 7. 대화 ───────── */
+const dlg=$('dlg');
+let dlgMode=null,dlgResolve=null,typing=false,typeTimer=null,fullText='';
+const SP={tori:['토리','sp-tori'],nemo:['■ 네모','sp-nemo'],bandi:['반디','sp-bandi'],sys:['시스템','sp-sys'],narr:['','sp-narr'],town:['마을 아저씨','sp-town']};
+function showLine(sp,txt){
+  const [nm,cls]=SP[sp]||SP.narr;
+  dlg.className=cls;$('dlgName').textContent=nm;$('dlgOpts').innerHTML='';$('dlgMore').style.display='none';
+  fullText=fill(txt);const el=$('dlgText');el.textContent='';typing=true;let i=0;
+  clearInterval(typeTimer);
+  typeTimer=setInterval(()=>{i++;el.textContent=fullText.slice(0,i);if(i%2===0&&sp!=='narr')tone(sp==='nemo'?180:sp==='bandi'?900:520+Math.random()*80,.03,'square',.015);if(i>=fullText.length)finishType();},32);
+}
+function finishType(){clearInterval(typeTimer);typing=false;$('dlgText').textContent=fullText;if(dlgMode==='line')$('dlgMore').style.display='';if(dlgMode==='ask'||dlgMode==='input')$('dlgOpts').style.display='flex';}
+function line(sp,txt){return new Promise(res=>{dlgMode='line';$('dlgOpts').style.display='none';showLine(sp,txt);dlgResolve=res;});}
+function advance(){if(!dlgMode)return false;if(typing){finishType();return true;}if(dlgMode==='line'){const r=dlgResolve;dlgMode=null;dlgResolve=null;SFX.blip();r&&r();}return true;}
+function ask(sp,txt,options){return new Promise(res=>{dlgMode='ask';showLine(sp,txt);const o=$('dlgOpts');o.style.display='none';o.innerHTML=options.map((t,i)=>`<button data-k="${i}">${esc(fill(t))}</button>`).join('');o.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();SFX.blip();dlgMode=null;res(+b.dataset.k);});});}
+function input(sp,txt,ph,opt={}){return new Promise(res=>{dlgMode='input';showLine(sp,txt);const o=$('dlgOpts');o.style.display='none';o.innerHTML=`<input id="dlgIn" maxlength="${opt.max||20}" placeholder="${esc(ph)}" ${opt.num?'inputmode="numeric"':''} autocomplete="off"><button id="dlgOk">확인</button>`;const inp=$('dlgIn');if(opt.preset)inp.value=opt.preset;const go=()=>{const v=inp.value.trim();if(!v){inp.focus();return;}SFX.blip();dlgMode=null;res(v);};$('dlgOk').onclick=e=>{e.stopPropagation();go();};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();};inp.onpointerdown=e=>e.stopPropagation();setTimeout(()=>inp.focus(),400);});}
+async function talk(seq){for(const it of seq){if(typeof it==='function'){await it();continue;}await line(it[0],it[1]);}hideDlg();}
+function hideDlg(){dlg.className='hidden';dlgMode=null;}
+
+/* ───────── 8. 장면·토리 ───────── */
+const scene=$('scene');
+let room=null,roomId='',toriX=80,toriFace=1,walkToken=0,busy=false,toriLook=false;
+const pending=[];
+function toriSVG(){return `<g class="tbody">
+<path d="M-14,-20 C-34,-22 -46,-40 -38,-60 C-30,-46 -22,-40 -10,-34 Z" fill="#ee8a3a"/><circle cx="-38" cy="-57" r="6.5" fill="#fff6ea"/>
+<ellipse cx="0" cy="-20" rx="17" ry="15" fill="#f49b4b"/><ellipse cx="3" cy="-16" rx="9" ry="8" fill="#fff3e0"/>
+<rect x="-11" y="-8" width="6" height="9" rx="3" fill="#c9652a"/><rect x="6" y="-8" width="6" height="9" rx="3" fill="#c9652a"/>
+<path d="M-6,-55 L-9,-79 L7,-62 Z" fill="#f49b4b"/><path d="M-5,-60 L-7,-73 L3,-62 Z" fill="#7a4a35" opacity=".45"/>
+<path d="M12,-62 L25,-79 L22,-56 Z" fill="#f49b4b"/>
+<circle cx="6" cy="-45" r="17" fill="#f49b4b"/><ellipse cx="15" cy="-39" rx="10" ry="7.5" fill="#fff3e0"/><circle cx="24" cy="-41" r="2.8" fill="#3a2a22"/>
+<ellipse cx="5" cy="-49" rx="2.4" ry="3.4" fill="#2b1d16"/><ellipse cx="14" cy="-49" rx="2.4" ry="3.4" fill="#2b1d16"/>
+<g class="hl"><circle cx="5.8" cy="-50.5" r="1" fill="#fff"/><circle cx="14.8" cy="-50.5" r="1" fill="#fff"/></g>
+<circle cx="1" cy="-40" r="3" fill="#ff9aa2" opacity=".6"/></g>`;}
+function setTori(){const t=$('tori');if(!t)return;t.setAttribute('transform',`translate(${toriX.toFixed(1)},${room&&room.groundY||360})`);$('toriFlip').setAttribute('transform',`scale(${toriFace*1.3},1.3)`);t.classList.toggle('look',toriLook);}
+function look(v=true){toriLook=v;setTori();}
+const DEFS=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#fff9b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff9b0" stop-opacity="0"/></radialGradient><pattern id="paper" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#fbfaf5"/><path d="M0 19.5h20" stroke="#e5e8f0"/></pattern></defs>`;
+function renderRoom(){
+  if(!room){scene.innerHTML='';return;}
+  const objs=(room.objs||[]).filter(o=>!o.hidden||!o.hidden()).map(o=>`<g data-obj="${o.id}" style="cursor:pointer">${o.svg()}<rect x="${o.x-o.w/2}" y="${o.y}" width="${o.w}" height="${o.h}" fill="rgba(0,0,0,0)"/></g>`).join('');
+  scene.innerHTML=DEFS+room.bg()+objs+(room.noTori?'':`<g id="tori"><g id="toriFlip">${toriSVG()}</g></g>`)+(room.fg?room.fg():'');
+  setTori();
+}
+function svgPt(e){const p=scene.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(scene.getScreenCTM().inverse());}
+function maxX(){return room.maxX?room.maxX():770;}
+function walkTo(x){
+  x=Math.max(room.minX||40,Math.min(maxX(),x));const my=++walkToken;
+  return new Promise(res=>{
+    if(Math.abs(x-toriX)<2){res(true);return;}
+    toriFace=x>toriX?1:-1;setTori();const t=$('tori');t&&t.classList.add('walking');let last=performance.now();
+    const step=now=>{const tt=$('tori');if(my!==walkToken){tt&&tt.classList.remove('walking');res(false);return;}
+      const dt=Math.min(.05,(now-last)/1000);last=now;const d=x-toriX;toriX+=Math.sign(d)*Math.min(Math.abs(d),240*dt);setTori();
+      if(Math.abs(x-toriX)<1){tt&&tt.classList.remove('walking');res(true);}else requestAnimationFrame(step);};
+    requestAnimationFrame(step);
+  });
+}
+async function run(fn){if(busy)return;busy=true;lastInput=Date.now();try{await fn();}catch(e){console.error(e);}finally{busy=false;hideDlg();}}
+scene.addEventListener('pointerdown',e=>{
+  lastInput=Date.now();
+  if(dlgMode){advance();return;}
+  if(busy||!room||room.noTori)return;
+  const g=e.target.closest('[data-obj]');
+  if(g){const o=room.objs.find(o=>o.id===g.dataset.obj);if(o)run(async()=>{const tx=o.x-(o.reach??55);await walkTo(tx);toriFace=1;setTori();await o.tap();});return;}
+  const p=svgPt(e);
+  run(async()=>{const ok=await walkTo(p.x);if(!ok)return;
+    if(toriX>=maxX()-1&&p.x>maxX()+15&&room.blocked){await talk(room.blocked());return;}
+    if(toriX>=760&&room.exit)await room.exit();});
+});
+dlg.addEventListener('pointerdown',e=>{e.stopPropagation();lastInput=Date.now();advance();});
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;lastInput=Date.now();
+  if((e.key===' '||e.key==='Enter')&&dlgMode){e.preventDefault();advance();return;}
+  if(busy||!room||room.noTori||gameMin||gameClosed)return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const dir=e.key==='ArrowRight'?1:-1;run(async()=>{await walkTo(toriX+dir*90);if(toriX>=760&&room.exit)await room.exit();else if(dir>0&&toriX>=maxX()-1&&room.blocked)await talk(room.blocked());});}
+});
+async function fadeOut(){$('fade').classList.add('on');await sleep(480);}
+async function fadeIn(){$('fade').classList.remove('on');await sleep(480);}
+async function goRoom(id,x=70){
+  await fadeOut();room=ROOMS[id];roomId=id;toriX=x;toriFace=1;toriLook=false;
+  if(IN_PROGRESS.includes(id)){S.room=id;if(S.stage!=='closing')S.stage=id;save();}
+  $('titleUI').classList.add('hidden');renderRoom();await fadeIn();
+  if(room.enter)await room.enter();
+}
+
+/* ───────── 9. 그림 조각 ───────── */
+const stars=(n,seed,h=260)=>{let s='',r=seed;for(let i=0;i<n;i++){r=(r*9301+49297)%233280;const x=r/233280*800;r=(r*9301+49297)%233280;const y=r/233280*h;s+=`<circle class="${i%3?'':'twinkle'}" cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${i%4?1.3:2.2}" fill="#fff"/>`;}return s;};
+const tree=(x,y,s,c='#1f4a3a')=>`<g transform="translate(${x},${y}) scale(${s})"><rect x="-6" y="-10" width="12" height="30" fill="#4a3426"/><path d="M0,-120 L42,-40 L22,-40 L50,10 L-50,10 L-22,-40 L-42,-40Z" fill="${c}"/></g>`;
+function bridgeSVG(ox,oy,w,h){return `<g transform="translate(${ox},${oy}) scale(${w/300},${h/140})"><path d="M10,60 Q150,110 290,60" stroke="#6b4428" stroke-width="5" fill="none"/>${Array.from({length:13},(_,i)=>{const x=22+i*20.5;const y=60+Math.sin(i/12*Math.PI)*22;return `<rect x="${x-8}" y="${y}" width="16" height="10" rx="2" fill="#a8743f" stroke="#6b4428"/>`;}).join('')}<path d="M10,30 Q150,80 290,30" stroke="#6b4428" stroke-width="3" fill="none"/></g>`;}
+const nemoSVG=(x,y)=>`<g transform="translate(${x},${y})"><g class="jit"><rect x="-34" y="-34" width="68" height="68" fill="#0b0f18" stroke="#9fd8ff" stroke-width="3"/><rect x="-18" y="-12" width="10" height="10" fill="#9fd8ff"/><rect x="8" y="-12" width="10" height="10" fill="#9fd8ff"/><rect x="-14" y="12" width="28" height="4" fill="#9fd8ff"/><rect x="-46" y="-20" width="8" height="8" fill="#9fd8ff" opacity=".5"/><rect x="40" y="16" width="6" height="6" fill="#9fd8ff" opacity=".5"/></g></g>`;
+const bandiSVG=(x,y)=>`<g transform="translate(${x},${y})"><g class="float"><circle r="46" fill="url(#glow)"/><circle r="14" fill="#fffbd1"/><circle cx="-4" cy="-2" r="2" fill="#5a4a10"/><circle cx="5" cy="-2" r="2" fill="#5a4a10"/><path d="M-10,-10 q-12,-16 -2,-20 M10,-10 q12,-16 2,-20" stroke="#fffbd1" stroke-width="3" fill="none"/></g></g>`;
+
+/* ───────── 10. 방들 ───────── */
+const ROOMS={};
+/* 숲 입구 */
+ROOMS.forest={
+  bg:()=>`<rect width="800" height="450" fill="#203469"/>
+  <linearGradient id="fsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16224f"/><stop offset="1" stop-color="#4b5fa6"/></linearGradient><rect width="800" height="360" fill="url(#fsky)"/>
+  ${stars(60,7)}<circle cx="660" cy="70" r="30" fill="#fff6c8"/><circle cx="672" cy="62" r="28" fill="#1f2d63"/>
+  ${tree(60,300,1.1,'#1b3f45')}${tree(170,290,.9,'#1b3f45')}${tree(330,300,1.2,'#1b3f45')}${tree(480,295,1,'#1b3f45')}${tree(740,300,1.3,'#1b3f45')}
+  <rect y="350" width="800" height="100" fill="#2d6a4f"/><path d="M0,360 Q400,340 800,362 L800,385 Q400,368 0,388Z" fill="#c9a66b" opacity=".55"/>`,
+  objs:[
+    {id:'flower',x:130,y:310,w:60,h:55,reach:50,svg:()=>`<g transform="translate(130,352)"><path d="M0,0 V-26" stroke="#3d8b5a" stroke-width="3"/><g transform="translate(0,-30)">${[0,72,144,216,288].map(a=>`<ellipse rx="7" ry="11" transform="rotate(${a}) translate(0,-9)" fill="#ff9ad5"/>`).join('')}<circle r="6" fill="#ffe27a"/></g></g>`,
+      tap:async()=>{S.flags.flower=(S.flags.flower||0)+1;if(S.flags.flower===1)await talk([['tori','예쁜 꽃이다.'],['tori','근데 향기가 하나도 안 나. …그림이라서 그런가?']]);else await talk([['tori','{name아}, 너희 세상 꽃은 향기가 나?'],['tori','좋겠다. 나중에 무슨 냄새였는지 알려 줘.']]);}},
+    {id:'sign',x:270,y:270,w:80,h:90,reach:60,svg:()=>`<g transform="translate(270,352)"><rect x="-4" y="-60" width="8" height="60" fill="#6b4428"/><rect x="-42" y="-82" width="84" height="38" rx="5" fill="#c38b4e" stroke="#6b4428" stroke-width="3"/><path d="M-30,-68h60M-30,-58h44" stroke="#6b4428" stroke-width="3"/></g>`,
+      tap:async()=>{await talk([['narr','표지판에 글씨가 쓰여 있다.\n『숲문의 번호는 이 세계 바깥에 있다.』'],['tori','이 세계 바깥…? 그런 데가 있어?'],()=>look(),['tori','……아.'],['tori','{name아}, 혹시 너 있는 쪽이 「바깥」 아니야?'],()=>look(false)]);spawnFile('memo',true);}},
+    {id:'gate',x:600,y:240,w:110,h:120,reach:75,hidden:()=>S.flags.gateOpen,svg:()=>`<g transform="translate(600,352)"><rect x="-55" y="-110" width="10" height="110" fill="#5a3a22"/><rect x="45" y="-110" width="10" height="110" fill="#5a3a22"/>${[-35,-15,5,25].map(x=>`<rect x="${x}" y="-100" width="12" height="100" fill="#8a5a33" stroke="#5a3a22"/>`).join('')}<rect x="-50" y="-80" width="100" height="10" fill="#5a3a22"/><rect x="-50" y="-30" width="100" height="10" fill="#5a3a22"/><rect x="-12" y="-62" width="24" height="22" rx="4" fill="#d9b44a" stroke="#6b4a10" stroke-width="2"/><circle cy="-53" r="3" fill="#3a2a10"/></g>`,
+      tap:async()=>{spawnFile('memo',true);
+        await talk([['tori','문이 잠겨 있어. 자물쇠에 숫자 세 개를 넣어야 하나 봐.']]);
+        const v=await input('sys','자물쇠 번호를 넣으세요. (숫자 세 개)','예: 123',{num:true,max:3});
+        if(v.replace(/\D/g,'')==='725'){S.flags.gateOpen=true;save();SFX.ok();renderRoom();
+          await talk([['narr','철컥! 문이 열렸다.'],()=>look(),['tori',S.flags.memoRead?'열렸다! {name아}, 바깥에서 찾아낸 거지?':'열렸다! 어떻게 알았어?'],['tori','너… 진짜로 바깥에 있구나.'],()=>look(false),['tori','가자! 오른쪽 끝까지 걸어가 보자.']]);}
+        else{SFX.no();S.flags.gateFail=(S.flags.gateFail||0)+1;const n=S.flags.gateFail;
+          await talk(n===1?[['tori','아니래. 자물쇠가 꿈쩍도 안 해.'],['tori','표지판에 「바깥」이라고 했지…']]:n===2?[()=>look(),['tori','{name아}, 네 쪽에 뭐 새로 생긴 거 없어?'],['tori','나는 이 창 안쪽밖에 못 봐. 근데 너는 창 바깥도 볼 수 있잖아.'],()=>look(false)]:[()=>look(),['tori','이 창 맨 위 오른쪽에 「─」 단추 있지?'],['tori','그걸 누르면 이 창이 잠깐 숨는대. 그 뒤에 뭐가 있는지 봐 줘!'],['tori','다 보면 아래쪽 「⭐ 별빛 숲 대모험」 단추를 눌러서 돌아와.'],()=>look(false)]);}
+      }}
+  ],
+  blocked:()=>[['tori','문이 막고 있어. 먼저 문을 열어야 해.']],
+  maxX:()=>S.flags.gateOpen?775:520,
+  exit:()=>goRoom('village')
+};
+/* 멈춘 마을 */
+const clockHands=()=>{if(!S.flags.clockSet)return{h:0,m:0};const n=nowInfo();return{h:(n.h%12+n.m/60)*30,m:n.m*6};};
+ROOMS.village={
+  bg:()=>`<linearGradient id="vsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${S.flags.clockSet?'#ffcf8a':'#b9a6b8'}"/><stop offset="1" stop-color="${S.flags.clockSet?'#ff9a7a':'#8a7f95'}"/></linearGradient><rect width="800" height="450" fill="url(#vsky)"/>
+  ${[[100,170],[210,130],[430,150]].map(([x,y])=>`<path d="M${x},${y} q10,-10 20,0 q10,-10 20,0" stroke="#3a3048" stroke-width="3" fill="none"/>`).join('')}
+  <g transform="translate(140,350)"><rect x="-70" y="-110" width="140" height="110" fill="#e9c7a0" stroke="#7a5a44" stroke-width="3"/><path d="M-85,-110 L0,-175 L85,-110Z" fill="#b5524a"/><rect x="-18" y="-60" width="36" height="60" fill="#7a5a44"/><rect x="-55" y="-90" width="26" height="24" fill="${S.flags.clockSet?'#ffe9a0':'#6d6a7a'}"/></g>
+  <g transform="translate(330,350)"><rect x="-55" y="-90" width="110" height="90" fill="#d7e3c8" stroke="#5a6a44" stroke-width="3"/><path d="M-68,-90 L0,-140 L68,-90Z" fill="#4f7a9a"/><rect x="10" y="-66" width="26" height="24" fill="${S.flags.clockSet?'#ffe9a0':'#6d6a7a'}"/></g>
+  <rect y="350" width="800" height="100" fill="#8a9a6a"/><rect y="350" width="800" height="12" fill="#a7b585"/>`,
+  objs:[
+    {id:'man',x:245,y:270,w:60,h:90,reach:55,svg:()=>`<g transform="translate(245,352)"><g class="${S.flags.clockSet?'float':''}"><rect x="-16" y="-48" width="32" height="48" rx="8" fill="#5b7bb0"/><circle cy="-62" r="16" fill="#ffd9b8"/><rect x="-18" y="-82" width="36" height="10" fill="#3a3048"/><rect x="-11" y="-92" width="22" height="12" fill="#3a3048"/><circle cx="-5" cy="-63" r="2" fill="#222"/><circle cx="6" cy="-63" r="2" fill="#222"/></g></g>`,
+      tap:async()=>{if(!S.flags.clockSet)await talk([['narr','마을 아저씨는 한 발을 든 채로 멈춰 있다.'],['tori','아저씨? …아저씨?'],['tori','숨도 안 쉬어. 시계탑이 멈춰서 다 같이 멈췄나 봐.']]);
+        else await talk([['town','오오, 시간이 흐른다! 바람이 분다!'],['town','토리야, 고맙다. 그런데… 너 아까부터 누구랑 이야기하는 거니?'],['town','아무도 없는데.'],()=>look(),['tori','있어요. 저기, 위에요.'],['town','…위? 하늘밖에 없는데. 허허, 이상한 녀석.'],()=>look(false)]);}},
+    {id:'tower',x:560,y:120,w:120,h:240,reach:85,svg:()=>{const c=clockHands();return `<g transform="translate(560,352)"><rect x="-45" y="-230" width="90" height="230" fill="#c9b79a" stroke="#6b5a44" stroke-width="3"/><path d="M-58,-230 L0,-290 L58,-230Z" fill="#7a4a6a"/><circle cy="-170" r="34" fill="#fffaf0" stroke="#6b5a44" stroke-width="4"/>${Array.from({length:12},(_,i)=>`<circle cx="${Math.sin(i*Math.PI/6)*27}" cy="${-170-Math.cos(i*Math.PI/6)*27}" r="2" fill="#6b5a44"/>`).join('')}<line x1="0" y1="-170" x2="0" y2="-152" stroke="#222" stroke-width="4" transform="rotate(${c.h+180} 0 -170)" stroke-linecap="round"/><line x1="0" y1="-170" x2="0" y2="-145" stroke="#222" stroke-width="2.5" transform="rotate(${c.m+180} 0 -170)" stroke-linecap="round"/><rect x="-16" y="-50" width="32" height="50" fill="#6b5a44"/></g>`;},
+      tap:async()=>{if(S.flags.clockSet){await talk([['tori','시계탑이 너희 세상이랑 똑같은 시간을 가리키고 있어.'],['tori','이제 이 마을도 너랑 같은 시간에 사는 거야.']]);return;}
+        await talk([['tori','시계탑이 12시에 멈춰 있어.'],['tori','바늘을 맞춰야 하는데… 이 세계엔 「진짜 시간」이 없어.'],()=>look(),['tori','{name아}, 너희 세상은 지금 몇 시야?']]);
+        const v=await input('sys','시계탑의 짧은 바늘을 몇 시에 맞출까요? (1~12)','숫자만',{num:true,max:2});
+        const n=nowInfo();const want=n.h12,next=(n.h12%12)+1;const got=parseInt(v,10);
+        if(got===want||(n.m>=50&&got===next)){S.flags.clockSet=true;save();renderRoom();SFX.chime();
+          const greet=n.h<6?'밤이잖아! {name아}, 안 자도 괜찮아?':n.h<11?'아침이구나! 아침밥은 먹었어?':n.h<14?'점심때구나. 거긴 해가 높이 떠 있어?':n.h<18?'오후구나. 바깥은 밝아?':n.h<21?'저녁이네. 배고프지 않아?':'밤이잖아! 늦었는데 괜찮아?';
+          await talk([['narr','뎅— 뎅— 시계탑이 울린다. 멈춰 있던 마을이 움직이기 시작했다.'],()=>look(),['tori',`와… 네 세상은 지금 ${n.ampm} ${n.h12}시구나.`],['tori',greet],['tori','신기하다. 나는 시간이 뭔지 처음 느껴 봐.'],()=>look(false)]);}
+        else{SFX.no();S.flags.clockFail=(S.flags.clockFail||0)+1;
+          await talk(S.flags.clockFail===1?[['tori','음… 바늘이 다시 12시로 돌아가 버렸어.'],['tori','바깥 시간이랑 똑같아야 하나 봐.']]:[()=>look(),['tori','{name아}, 네 화면 맨 아래 오른쪽에 시계 있지?'],['tori','나는 못 보지만, 너는 보일 거야. 거기 쓰인 「시」를 알려 줘.'],()=>{const c=$('clock');c.classList.remove('blink');void c.offsetWidth;c.classList.add('blink');},()=>look(false)]);}
+      }},
+    {id:'leaves',x:700,y:200,w:70,h:160,reach:70,hidden:()=>S.flags.clockSet,svg:()=>`<g>${Array.from({length:16},(_,i)=>`<ellipse cx="${680+(i*37)%50}" cy="${210+(i*53)%140}" rx="9" ry="5" fill="${['#d9822b','#e0b33a','#b5523a'][i%3]}" transform="rotate(${i*40} ${680+(i*37)%50} ${210+(i*53)%140})"/>`).join('')}</g>`,
+      tap:async()=>{await talk([['narr','나뭇잎들이 공중에 멈춰서 벽처럼 길을 막고 있다.'],['tori','떨어지다가 그대로 멈췄어. 시간이 다시 흘러야 떨어질 텐데.']]);}}
+  ],
+  enter:async()=>{if(!S.flags.villageIn){S.flags.villageIn=true;save();await talk([['narr','멈춘 마을. 바람도, 새도, 사람도 그대로 멈춰 있다.'],['tori','다들 그림처럼 굳어 버렸어…']]);}},
+  blocked:()=>[['tori','멈춘 나뭇잎이 벽처럼 막고 있어. 못 지나가겠어.']],
+  maxX:()=>S.flags.clockSet?775:610,
+  exit:()=>goRoom('hill')
+};
+/* 반딧불 언덕 */
+let waitBlind=false;
+ROOMS.hill={
+  bg:()=>`<linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140c2e"/><stop offset="1" stop-color="#3b2763"/></linearGradient><rect width="800" height="450" fill="url(#hsky)"/>${stars(40,31,220)}
+  <path d="M0,300 Q200,230 420,280 T800,260 V450 H0Z" fill="#241a45"/>
+  ${Array.from({length:9},(_,i)=>`<circle class="twinkle" cx="${60+i*70}" cy="${180+(i*37)%90}" r="3" fill="#fff27a" style="animation-delay:${i*.3}s"/>`).join('')}
+  <rect y="350" width="800" height="100" fill="#2e2457"/>`,
+  fg:()=>S.flags.bandiOut?`${Array.from({length:7},(_,i)=>`<circle cx="${560+i*36}" cy="${300-(i%2)*14}" r="5" fill="#fff27a" class="twinkle"/>`).join('')}${bandiSVG(420,230)}`:`<linearGradient id="dark" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".35" stop-color="#000" stop-opacity=".95"/></linearGradient><rect x="560" y="0" width="240" height="450" fill="url(#dark)"/>`,
+  objs:[
+    {id:'rock',x:170,y:310,w:80,h:45,reach:60,svg:()=>`<g transform="translate(170,354)"><path d="M-38,0 Q-34,-38 0,-40 Q34,-38 38,0Z" fill="#5d557a"/><path d="M-20,-18h30M-16,-10h22" stroke="#8d84b0" stroke-width="2"/></g>`,
+      tap:async()=>{await talk([['narr','돌에 작은 글씨가 새겨져 있다.\n『여기까지 온 사람은 네가 처음이야.』'],['tori','…「사람」이래. 여우가 아니라.'],()=>look(),['tori','이거 너한테 쓴 글인가 봐, {name아}.'],()=>look(false)]);}},
+    {id:'bush',x:470,y:290,w:120,h:70,reach:80,svg:()=>`<g transform="translate(470,356)"><g class="${S.flags.bandiOut?'':'jit'}" style="animation-duration:${S.flags.bandiOut?'':'1.4s'}"><circle cx="-34" cy="-20" r="28" fill="#2f5a3a"/><circle cx="0" cy="-34" r="34" fill="#356a44"/><circle cx="36" cy="-20" r="28" fill="#2f5a3a"/></g></g>`,
+      tap:async()=>{
+        if(S.flags.bandiOut){await talk([['bandi','나는 이제 괜찮아. 길은 반딧불이 비춰 줄 거야.'],['bandi','…그리고 조심해. 네모가 알아챘을 거야.']]);return;}
+        if(waitBlind){await talk([['bandi','아직… 보고 있잖아…'],()=>look(),['tori','{name아}, 창 위쪽 「─」 단추로 창을 잠깐 내리거나,'],['tori','다른 화면에 갔다가 세 셀 동안 있다 와 줘.'],()=>look(false)]);return;}
+        await talk([['narr','덤불이 바스락거린다.'],['bandi','누, 누구야…?'],['tori','반디야? 나야, 토리.'],['bandi','토리 말고… 그 뒤에 있는 거.'],['bandi','커다란 눈이 보고 있잖아. 하늘 너머에서.'],()=>look(),['tori','……{name아}, 너를 말하는 건가 봐.'],['tori','반디는 부끄럼쟁이라서 누가 보고 있으면 못 나와.'],['tori','잠깐만 눈을 감아 줄래?'],['tori','이 창을 「─」 단추로 내리거나, 다른 화면에 잠깐 갔다 와도 돼.'],['tori','하나, 둘, 셋 세고 돌아와!'],()=>look(false)]);
+        waitBlind=true;}}
+  ],
+  blocked:()=>[['tori','너무 깜깜해. 한 발짝도 못 가겠어.'],['tori','반딧불 반디라면 길을 밝혀 줄 수 있을 텐데.']],
+  maxX:()=>S.flags.bandiOut?775:540,
+  exit:()=>nemoEvent()
+};
+async function onWatchAgain(away){
+  if(roomId==='hill'&&waitBlind&&!S.flags.bandiOut){
+    if(away<2800){await sleep(300);run(()=>talk([['bandi','너무 짧아…! 셋까지 천천히 세고 와.']]));return;}
+    waitBlind=false;S.flags.bandiOut=true;save();renderRoom();SFX.ok();
+    await sleep(500);
+    run(()=>talk([['bandi','……정말 안 봤어?'],['bandi','고마워. 나 반디야. 언덕의 불을 켜는 반딧불.'],['bandi','근데 신기하다. 네가 눈 감은 동안, 여기는 하늘이 통째로 꺼졌었어.'],['tori','하늘이 꺼져?'],['bandi','응. 저 사람이 안 보면 우리 세계는 잠깐 멈추나 봐.'],['bandi','길을 밝혀 줄게. 그런데… 조심해.'],['bandi','등장인물이 바깥 사람이랑 이야기하는 건 규칙 위반이야.'],['bandi','네모가 알면, 다 지워 버릴 거야.'],['tori','네모…?'],['bandi','이 게임을 지키는 프로그램. 규칙밖에 모르는 네모.']]));
+    return;
+  }
+  if(away>5000&&IN_PROGRESS.includes(S.stage)&&room&&!room.noTori&&(S.flags.awayTalk||0)<2){
+    S.flags.awayTalk=(S.flags.awayTalk||0)+1;save();
+    pending.push(S.flags.awayTalk===1?[()=>look(),['tori','어디 갔었어? 방금 하늘이 까맣게 꺼졌었어.'],['tori','네가 안 보면 여기는 다 멈추나 봐.'],()=>look(false)]:[()=>look(),['tori','또 갔다 왔지? 다 알아.'],()=>look(false)]);
+  }
+}
+
+/* 네모 사건 */
+async function nemoEvent(){
+  room=Object.assign({},ROOMS.hill,{fg:()=>ROOMS.hill.fg()+nemoSVG(620,200),maxX:()=>700});renderRoom();
+  document.body.classList.add('glitch');SFX.glitch();await sleep(700);document.body.classList.remove('glitch');
+  await talk([['nemo','경고.'],['nemo','등장인물 「토리」가 플레이어와 대화했습니다.'],['nemo','규칙 4번. 「등장인물은 화면 밖을 보면 안 된다.」'],['tori','그치만 저기 {name이} 있는걸!'],['nemo','플레이어는 없습니다. 플레이어는 손가락일 뿐입니다.'],()=>look(),['tori','아니야! {name}{name이==}'.replace('{name}{name이==}','{name이}')+' 나랑 이야기했어!'],['nemo','…….'],['nemo','{name}.'],['nemo','당신도 규칙을 어겼습니다.'],['nemo','세계를 처음으로 되돌립니다.']]);
+  look(false);
+  const msgs=['등장인물이 화면 밖을 보고 있습니다.','플레이어와의 대화가 감지되었습니다.','규칙 4번 위반: 「등장인물은 플레이어를 모른다」','세계를 처음으로 되돌리는 중… 23%','세계를 처음으로 되돌리는 중… 87%'];
+  document.body.classList.add('glitch');
+  const ws=[];
+  for(let i=0;i<msgs.length;i++){SFX.err();ws.push(makeWin('err'+i,'별빛숲대모험.exe — 오류',`<p style="margin:0 0 12px">⚠ ${esc(msgs[i])}</p><button class="btn">확인</button>`,330,{err:true,x:60+Math.random()*(innerWidth-420),y:30+Math.random()*(innerHeight-260)}));ws[i].querySelector('.btn').onclick=()=>{SFX.err();ws[i].classList.add('shake');};await sleep(420);}
+  await sleep(900);SFX.glitch();
+  await fadeOut();
+  ws.forEach(w=>w.remove());document.body.classList.remove('glitch');
+  if(S.files.memo)S.files.memo='trash';
+  S.files.bridge='trash';S.stage='reset';S.room='';save();renderDesk();
+  room=null;roomId='';renderRoom();showTitle();await fadeIn();
+}
+
+/* 끊어진 다리 */
+ROOMS.bridge={
+  bg:()=>`<linearGradient id="bsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ea"/><stop offset="1" stop-color="#e3f5fb"/></linearGradient><rect width="800" height="450" fill="url(#bsky)"/>
+  <ellipse cx="140" cy="90" rx="60" ry="18" fill="#fff" opacity=".85"/><ellipse cx="560" cy="60" rx="80" ry="20" fill="#fff" opacity=".85"/>
+  <path d="M0,350 H470 L455,450 H0Z" fill="#6aa357"/><path d="M0,350 H470 V362 H0Z" fill="#8cc46f"/>
+  <path d="M640,350 H800 V450 H655Z" fill="#6aa357"/><path d="M640,350 H800 V362 H640Z" fill="#8cc46f"/>
+  <rect x="470" y="380" width="170" height="70" fill="#5e8fb0" opacity=".5"/>
+  ${S.flags.bridge?bridgeSVG(455,320,200,90):`<rect x="478" y="300" width="154" height="70" fill="none" stroke="#5a6a7a" stroke-width="2" stroke-dasharray="8 6"/><text x="555" y="342" text-anchor="middle" font-family="Nanum Gothic Coding,monospace" font-size="15" fill="#5a6a7a">다리.png (삭제됨)</text>`}`,
+  objs:[
+    {id:'sign2',x:360,y:280,w:70,h:80,reach:55,svg:()=>`<g transform="translate(360,352)"><rect x="-4" y="-56" width="8" height="56" fill="#6b4428"/><rect x="-36" y="-78" width="72" height="32" rx="4" fill="#c38b4e" stroke="#6b4428" stroke-width="3"/></g>`,
+      tap:async()=>{await talk([['narr','『이곳에는 다리가 있었다.』'],['tori','「있었다」… 지금은 없다는 거잖아.']]);}},
+    {id:'gap',x:555,y:290,w:160,h:90,reach:130,svg:()=>'',
+      tap:async()=>{if(S.flags.bridge){await talk([['tori','다리가 튼튼해! 건너가자.']]);return;}
+        S.flags.gapTap=(S.flags.gapTap||0)+1;const n=S.flags.gapTap;
+        await talk(n===1?[['tori','다리가 있던 자리야. 바람만 휭 불어.'],['tori','네모가 「지운다」고 했잖아. 지운 건… 어디로 가는 걸까?']]:n===2?[()=>look(),['tori','{name아}, 네 쪽에도 「지운 것」을 모아 두는 곳이 있어?'],()=>look(false)]:[()=>look(),['tori','혹시 바깥에… 쓰레기통 같은 거 있어?'],['tori','거기 다리가 버려져 있을지도 몰라. 꺼내 줄 수 있어?'],()=>look(false)]);}}
+  ],
+  enter:async()=>{if(!S.flags.bridgeIn){S.flags.bridgeIn=true;save();await talk([['tori','여기… 어디지? 처음 보는 곳이야.'],['tori','다리가 없어. 건너편으로 못 가.']]);}},
+  blocked:()=>[['tori','더 가면 떨어져! 다리가 없어.']],
+  maxX:()=>S.flags.bridge?775:440,
+  exit:()=>goRoom('blank')
+};
+function onBridgeRestored(){S.flags.bridge=true;save();if(roomId==='bridge'){renderRoom();pending.unshift([['narr','반짝! 다리가 나타났다.'],()=>look(),['tori','와! 다리가 돌아왔어!'],['tori','{name아}, 너 「지운 것」을 다시 꺼냈구나.'],['tori','바깥 사람은 정말 대단해.'],()=>look(false)]);}}
+
+/* 빈 페이지 */
+ROOMS.blank={
+  bg:()=>{const done=!!S.sentence;return `<rect width="800" height="450" fill="${done?'#ffd59e':'#bfe3f2'}"/>${done?'<circle cx="620" cy="140" r="50" fill="#ffb46b"/>':''}
+  <path d="M0,350 H${done?800:380} V450 H0Z" fill="#7ab86a"/>
+  ${done?`<g transform="translate(620,350)"><rect x="-60" y="-90" width="120" height="90" fill="#f4dcc0" stroke="#8a5a3a" stroke-width="3"/><path d="M-75,-90 L0,-150 L75,-90Z" fill="#d0614a"/><rect x="-15" y="-55" width="30" height="55" fill="#8a5a3a"/><rect x="25" y="-72" width="24" height="22" fill="#ffe27a"/><circle cx="25" cy="-61" r="20" fill="url(#glow)"/></g>${[470,520,700,750].map(x=>`<g transform="translate(${x},350)"><path d="M0,0V-16" stroke="#3d8b5a" stroke-width="2"/><circle cy="-19" r="5" fill="#ff8ab0"/></g>`).join('')}`
+  :`<rect x="380" y="0" width="420" height="450" fill="url(#paper)"/><path d="M380,0 V450" stroke="#c8c3b2" stroke-width="2"/>
+  <g stroke="#9a9a9a" stroke-width="2" fill="none" stroke-dasharray="5 5"><path d="M380,350 H800"/><path d="M560,350 V260 H680 V350 M550,260 L620,210 L690,260"/><path d="M450,130 q20,-30 40,0"/></g>
+  <text x="590" y="410" text-anchor="middle" font-family="Gaegu,cursive" font-size="22" fill="#999">(여기부터는 아직 안 그렸음)</text>`}`;},
+  fg:()=>S.sentence?`<text x="400" y="60" text-anchor="middle" font-family="Gaegu,cursive" font-size="26" fill="#5a3a2a">「${esc(S.sentence)}」</text>`:'',
+  objs:[],
+  blocked:()=>S.sentence?[]:[['tori','저긴 땅이 없어. 하얀 종이뿐이야.']],
+  maxX:()=>S.sentence?560:360,
+  enter:async()=>{if(S.stage==='closing'){await talk([()=>look(),['tori','{name아}, 마지막 부탁 기억나?'],['tori','이 창을 닫아 줘. 맨 위 오른쪽 「✕」야.']]);return;}await blankScene();}
+};
+async function blankScene(){
+  await walkTo(300);
+  await talk([['tori','여기부터는… 아무것도 없어.'],['tori','하얀 종이 같아. 만든 사람이 여기까지만 그렸나 봐.']]);
+  room=Object.assign({},ROOMS.blank,{fg:()=>nemoSVG(590,190)});renderRoom();SFX.glitch();
+  await talk([['nemo','여기는 세계의 끝입니다.'],['nemo','이 게임은 미완성입니다. 끝은 없습니다.'],['nemo','토리는 다시 숲 입구에서 깨어날 것입니다. 지금까지처럼. 영원히.'],['tori','싫어…! 이번엔 끝까지 가고 싶어.'],['nemo','{name}. 선택하십시오.']]);
+  let c=await ask('nemo','토리를 어떻게 할까요?',['토리를 처음으로 돌려보낸다','이야기의 끝을 내가 쓴다']);
+  if(c===0){
+    look();await talk([['tori','……{name아}?'],['tori','처음으로 가면, 나는 다시 숲 입구에서 깨어나.'],['tori','그리고 너를… 기억 못 할지도 몰라.']]);
+    c=await ask('nemo','다시 선택하십시오.',['그래도 처음으로','아니, 끝을 내가 쓸게']);
+    if(c===0){await talk([['nemo','좋은 선택입니다. 규칙대로입니다.'],['tori','…알겠어. {name}{이가}'.replace('{name}{이가}','{name이}')+' 고른 거니까.'],['tori','다음에 만나면… 나를 알아봐 줄래?'],['nemo','세계를 처음으로 되돌립니다.']]);
+      look(false);document.body.classList.add('glitch');SFX.glitch();await sleep(900);await fadeOut();document.body.classList.remove('glitch');
+      const keep={name:S.name,loops:S.loops+1,sound:S.sound};S=Object.assign(fresh(),keep);save();renderDesk();room=null;roomId='';renderRoom();showTitle();await fadeIn();return;}
+  }
+  look();
+  await talk([['nemo','플레이어는 이야기를 쓸 수 없습니다. 그런 규칙은 없습니다.'],['tori','쓸 수 있어.'],['tori','{name}{은}'.replace('{name}{은}','{name은}')+' 바깥에 있잖아. 끝은 바깥에 있는 사람만 쓸 수 있어.'],['tori','{name아}. 내 이야기의 마지막 문장을 써 줘.'],['tori','어떤 문장이어도 좋아. 네가 쓰면, 그게 진짜 끝이야.']]);
+  let s='';
+  while(true){s=await input('tori','이 이야기의 마지막 문장은…','예: 토리는 ~했습니다.',{max:40});s=s.replace(/\s+/g,' ').trim();if(s.length>=2)break;await talk([['tori','조금만 더 길게 써 줄래?']]);}
+  S.sentence=s;S.stage='closing';save();renderDesk();
+  hideDlg();await fadeOut();room=ROOMS.blank;renderRoom();SFX.ok();await fadeIn();
+  await talk([['narr','하얀 종이 위로 색이 번진다. 땅이 생기고, 언덕이 생기고, 작은 집에 불이 켜진다.'],['nemo','…끝이 생겼습니다.'],['nemo','이것은 예상하지 못한 일입니다.'],['nemo','규칙을 고칩니다.'],['nemo','「마지막 장면에서는, 등장인물이 플레이어에게 인사해도 된다.」'],()=>look(),['tori','「{s}」'],['tori','……좋다. 이게 내 이야기의 끝이야.'],['tori','{name아}, 고마워. 너는 내가 처음 만난 바깥 사람이야.'],['tori','이제 마지막 부탁이 있어.'],['tori','이 창을 닫아 줘. 맨 위 오른쪽 「✕」 있지?'],['tori','이야기는 책을 덮어야 끝나는 거래.'],['tori','닫는 건… 네가 해야 해.']]);
+  closeWaitStart=Date.now();
+}
+
+/* ───────── 11. 닫기·엔딩 ───────── */
+let closeWaitStart=0,closeNag=0;
+async function onCloseClicked(){
+  SFX.blip();
+  if(S.stage==='closing'){if(busy||dlgMode){gameWin.classList.remove('shake');void gameWin.offsetWidth;gameWin.classList.add('shake');return;}performEnding();return;}
+  if(room&&!room.noTori&&IN_PROGRESS.includes(S.stage)){
+    gameWin.classList.remove('shake');void gameWin.offsetWidth;gameWin.classList.add('shake');SFX.no();
+    if(!busy&&!dlgMode){const l=[['앗! 닫지 마! 아직 끝이 아니야.'],['창을 닫으면… 나는 어떻게 되는 거야?'],['안 돼, 아직 집에 못 갔어!']][Math.floor(Math.random()*3)];run(()=>talk([()=>look(),['tori',l[0]],()=>look(false)]));}
+    return;
+  }
+  gameClosed=true;gameWin.style.display='none';$('tbGame').style.display='none';
+}
+const deskTori=$('deskTori'),bubble=$('bubble');
+function deskSay(t,ms=3200){return new Promise(res=>{bubble.textContent=fill(t);bubble.classList.remove('hidden');const r=deskTori.getBoundingClientRect();bubble.style.left=Math.max(8,Math.min(innerWidth-320,r.left-60))+'px';bubble.style.top=Math.max(8,r.top-bubble.offsetHeight-10)+'px';SFX.blip();let done=false;const fin=()=>{if(done)return;done=true;bubble.onclick=null;bubble.classList.add('hidden');res();};bubble.onclick=fin;setTimeout(fin,ms);});}
+async function performEnding(){
+  busy=true;const r=gameWin.getBoundingClientRect();
+  gameWin.style.transition='transform .8s, opacity .8s';gameWin.style.transform='scale(.2)';gameWin.style.opacity='0';SFX.chime();
+  await sleep(900);gameWin.style.display='none';gameWin.style.transform='';gameWin.style.opacity='';gameWin.style.transition='';gameClosed=true;$('tbGame').style.display='none';
+  const n=nowInfo();S.stage='ended';S.endedAt=`${n.date} ${n.str}`;save();
+  await sleep(1800);
+  deskTori.innerHTML=`<svg viewBox="-55 -95 110 100"><g id="dtFlip"><g class="dtb">${toriSVG().replace('class="tbody"','')}</g></g></svg>`;
+  const sx=r.left+r.width*.45;deskTori.style.transition='none';deskTori.style.left=sx+'px';deskTori.style.top=(innerHeight-44-110)+'px';deskTori.classList.remove('hidden');deskTori.style.animation='pop .5s';
+  SFX.ding();await sleep(700);
+  for(const t of['어…? 여기 어디야?','……{name아}, 여기가 네 쪽이야?','넓다! 그리고 너… 진짜 가까이 있다.','창 밖으로 나온 건 처음이야.','나 이제 네 세상 조금만 구경하고 올게.','아, 편지 남겨 놨어. 나중에 읽어 줘!'])await deskSay(t,t.length*110+1400);
+  spawnFile('letter',false);
+  await deskSay('안녕, {name아}. 또 봐!',2400);
+  deskTori.style.transition='left 5s linear';void deskTori.offsetWidth;deskTori.style.left=(innerWidth+40)+'px';
+  const dt=deskTori.querySelector('.dtb');dt&&dt.animate([{transform:'translateY(0)'},{transform:'translateY(-4px)'}],{duration:280,iterations:20,direction:'alternate'});
+  await sleep(5200);deskTori.classList.add('hidden');
+  const cap=$('endCap');cap.style.opacity='1';await sleep(3500);cap.style.opacity='0';
+  busy=false;
+}
+function showEpilogue(){
+  room=Object.assign({},ROOMS.blank,{enter:null,noTori:true,objs:[{id:'house',x:620,y:200,w:160,h:150,reach:0,svg:()=>'',tap:async()=>{}}]});roomId='epi';
+  $('titleUI').classList.add('hidden');renderRoom();
+  scene.insertAdjacentHTML('beforeend',`<rect x="0" y="372" width="800" height="78" fill="rgba(20,16,40,.75)"/><text x="400" y="403" text-anchor="middle" font-family="Jua,sans-serif" font-size="22" fill="#fff">토리는 이야기의 끝에 도착했습니다.</text><text x="400" y="433" text-anchor="middle" font-family="Gowun Dodum,sans-serif" font-size="15" fill="#d8ccff">이 이야기는 한 번뿐입니다. — ${esc(S.endedAt)}</text>`);
+  scene.onclick=()=>{if(roomId==='epi'){bubbleInGame();}};
+}
+let epiClicks=0;
+function bubbleInGame(){epiClicks++;const lines=['(작은 집에 불이 켜져 있다.)','(안에서 누군가 콧노래를 부른다.)','(…창문에 여우 꼬리가 살짝 보였다 사라졌다.)'];dlg.className='sp-narr';$('dlgName').textContent='';$('dlgOpts').innerHTML='';$('dlgMore').style.display='none';$('dlgText').textContent=lines[(epiClicks-1)%3];clearTimeout(bubbleInGame.t);bubbleInGame.t=setTimeout(hideDlg,2600);}
+
+/* ───────── 12. 타이틀·시작 ───────── */
+function showTitle(){
+  const t=$('titleUI');t.classList.remove('hidden');
+  const hasSave=IN_PROGRESS.includes(S.stage)&&S.stage!=='reset';
+  $('btnCont').style.display=hasSave?'':'none';
+  t.classList.toggle('broken',S.stage==='reset');
+  room={noTori:true,bg:()=>`<linearGradient id="tsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1446"/><stop offset="1" stop-color="#5a3f99"/></linearGradient><rect width="800" height="450" fill="url(#tsky)"/>${stars(80,3,450)}${tree(60,450,1.6,'#120d30')}${tree(760,450,1.8,'#120d30')}${tree(680,460,1.2,'#120d30')}${S.stage==='reset'?`<rect x="0" y="${120+Math.random()*200}" width="800" height="6" fill="#9fd8ff" opacity=".4"/><text x="20" y="440" font-family="Nanum Gothic Coding,monospace" font-size="12" fill="#9fd8ff" opacity=".7">world.reset() … ok</text>`:''}`};
+  roomId='title';renderRoom();
+}
+$('btnNew').onclick=e=>{e.stopPropagation();SFX.blip();startNew();};
+$('btnCont').onclick=e=>{e.stopPropagation();SFX.blip();resume();};
+
+async function startNew(){
+  if(busy)return;
+  if(S.stage==='reset'){return run(rememberSequence);}
+  if(IN_PROGRESS.includes(S.stage)){
+    return run(async()=>{
+      $('titleUI').classList.add('hidden');
+      await talk([['tori','새 게임…?'],['tori','{name아}, 나 또 처음부터야? …싫은데.']]);
+      const c=await ask('tori','정말 처음부터 할 거야?',['그래도 새로 시작할래','아니, 이어서 할게']);
+      if(c===1){hideDlg();const id=S.room&&ROOMS[S.room]?S.room:'forest';await goRoom(id,id==='blank'?300:90);return;}
+      const keep={name:S.name,loops:S.loops+1,sound:S.sound};S=Object.assign(fresh(),keep);save();renderDesk();
+      await introSequence();
+    });
+  }
+  run(introSequence);
+}
+async function introSequence(){
+  $('titleUI').classList.add('hidden');
+  room=ROOMS.forest;roomId='forest';toriX=200;toriFace=1;toriLook=false;S.flags={};renderRoom();
+  await fadeIn();
+  const prevName=S.name;
+  let nm=await input('sys','주인공의 이름을 정해 주세요.','이름 (8글자까지)',{max:8,preset:''});
+  S.name=nm.slice(0,8);save();
+  if(S.loops>0){
+    await talk([['narr','{name은} 별빛 숲에 사는 용감한 여우입니다.'],['tori','……{name}?'],()=>look(),['tori',prevName&&prevName===S.name?'이상하다. 처음 듣는 이름인데… 왜 이렇게 반갑지?':'{name}… 처음 듣는 이름이야. 근데 왜 마음이 따뜻하지?']]);
+    const c=await ask('tori','우리… 어디서 만난 적 있어?',['응, 만난 적 있어','아니, 처음이야']);
+    await talk(c===0?[['tori','그렇구나… 나는 기억이 안 나. 미안해.'],['tori','그래도 너는 기억하고 있구나. 그거면 됐어.']]:[['tori','그래? …이상하네. 꼭 다시 만난 것 같은데.']]);
+    await talk([['tori','있잖아, 나는 맨날 여기서 깨어나. 끝이 없는 이야기 속에서.'],['tori','이번엔 끝까지 가 보고 싶어. 같이 가 줄래?'],['tori','바닥을 누르면 걸어가고, 뭔가를 누르면 살펴볼게.'],()=>look(false)]);
+  }else{
+    await talk([['narr','{name은} 별빛 숲에 사는 용감한 여우입니다.'],['narr','오늘도 {name}의 신나는 모험이 시작됩니다!'],['tori','………'],['tori','저기, 잠깐만.'],['tori','내 이름은 토리야. {name}{이가} 아니야.'.replace('{name}{이가}','{name이}')],()=>look(),['tori','그럼 {name}… 그건 누구 이름이야?']]);
+    const c=await ask('tori','혹시… 거기, 화면 밖에 있는 너?',['응, 내 이름이야','아니, 그냥 지은 거야']);
+    if(c===1){const real=await input('tori','그럼 네 진짜 이름은 뭐야? 알려 줄래?','이름 (8글자까지)',{max:8});S.name=real.slice(0,8);save();}
+    await talk([['tori','{name아}! 반가워.'],['tori','나 너무 신기해. 화면 밖에 진짜로 누가 있었다니.'],['tori','있잖아, 나는 맨날 여기서 깨어나. 이 숲 입구에서.'],['tori','걷고, 또 걷다가… 정신 차리면 다시 여기야. 몇 번이고.'],['tori','이 게임은 끝이 없거든. 만든 사람이 끝을 안 만들고 가 버렸대.']]);
+    const c2=await ask('tori','그래서 이번엔 꼭 끝까지 가 보고 싶어. 같이 가 줄래?',['같이 가자!','음… 생각해 볼게']);
+    await talk([['tori',c2===0?'정말? 고마워, {name아}!':'고민해도 괜찮아. 일단 한 걸음만 같이 가 보자.'],['tori','바닥을 누르면 내가 그쪽으로 걸어갈게. 뭔가를 누르면 살펴볼게.'],()=>look(false)]);
+  }
+  S.stage='forest';S.room='forest';S.pendingReload=false;save();
+}
+async function rememberSequence(){
+  $('titleUI').classList.add('hidden');
+  room={noTori:true,bg:()=>`<rect width="800" height="450" fill="#0b0f18"/>`};renderRoom();
+  const p=input('sys','주인공의 이름을 정해 주세요.','이름 (8글자까지)',{max:8});
+  await sleep(1300);
+  const inp=$('dlgIn');if(inp){inp.blur();inp.disabled=true;for(const ch of S.name){inp.value+=ch;SFX.blip();await sleep(260);}}
+  await sleep(500);dlgMode=null;
+  document.body.classList.add('glitch');SFX.glitch();await sleep(500);document.body.classList.remove('glitch');
+  await talk([['tori','{name아}!'],['tori','나야, 토리! 네모가 다 지웠는데…'],['tori','나는 기억해. 너도 기억하지?'],['tori','근데 이상해. 숲 입구가 아니라 다른 데서 깼어.']]);
+  await goRoom('bridge',90);
+}
+async function resume(){
+  run(async()=>{
+    const id=S.room&&ROOMS[S.room]?S.room:'forest';
+    await goRoom(id,id==='blank'?300:90);
+    if(S.pendingReload){S.pendingReload=false;save();const n=S.reloads;
+      await talk([()=>look(),['tori',n<=1?'방금… 세상이 통째로 깜빡했어. {name아}, 너 뭐 눌렀어?':n===2?'또 깜빡했다! 네 쪽에는 세상을 껐다 켜는 단추가 있구나.':'깜빡깜빡. 이제 좀 익숙해졌어.'],()=>look(false)]);}
+  });
+}
+
+/* ───────── 13. 바깥 세상 감지 ───────── */
+let hiddenAt=0,lastInput=Date.now(),idleSaid=false;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now();}
+  else if(hiddenAt){const away=Date.now()-hiddenAt;hiddenAt=0;if(!gameMin&&!gameClosed)onWatchAgain(away);}
+});
+function tickClock(){const n=nowInfo();$('clock').innerHTML=`${n.ampm} ${n.h12}:${String(n.m).padStart(2,'0')}<br><span style="font-size:11px;opacity:.75">${n.d.getMonth()+1}/${n.d.getDate()}</span>`;}
+setInterval(tickClock,5000);tickClock();
+setInterval(()=>{
+  if(pending.length&&!busy&&!dlgMode&&!gameMin&&!gameClosed&&room&&!room.noTori&&IN_PROGRESS.includes(S.stage)){const seq=pending.shift();run(()=>talk(seq));}
+  if(!idleSaid&&!busy&&!dlgMode&&!gameMin&&!gameClosed&&room&&!room.noTori&&IN_PROGRESS.includes(S.stage)&&Date.now()-lastInput>70000){idleSaid=true;run(()=>talk([()=>look(),['tori','{name아}…… 거기 있어?'],['tori','아, 있구나. 조용해서 혹시 간 줄 알았어.'],()=>look(false)]));}
+  if(S.stage==='closing'&&closeWaitStart&&!busy&&!dlgMode&&!gameMin&&Date.now()-closeWaitStart>25000&&closeNag<2){closeNag++;closeWaitStart=Date.now();run(()=>talk([['tori',closeNag===1?'……아직 거기 있어?':'괜찮아, 천천히 해. 나 여기서 기다릴게.'],['tori',closeNag===1?'헤어지기 싫은 거지? 나도 그래. 그래도 닫아 줘야 끝나.':'준비되면 「✕」를 눌러 줘.']]));}
+},600);
+
+/* ───────── 14. 시작 ───────── */
+layout();renderDesk();
+if(S.stage==='ended'){
+  gameClosed=true;gameWin.style.display='none';$('tbGame').style.display='none';
+  setTimeout(()=>{if(Math.random()<.5)peek();},3500);
+}else{showTitle();front(gameWin);}
+async function peek(){
+  deskTori.innerHTML=`<svg viewBox="-55 -95 110 100"><g transform="scale(-1,1)">${toriSVG()}</g></svg>`;
+  deskTori.style.transition='left .6s';deskTori.style.left=(innerWidth+10)+'px';deskTori.style.top=(innerHeight-44-110)+'px';deskTori.classList.remove('hidden');
+  await sleep(50);deskTori.style.left=(innerWidth-70)+'px';await sleep(700);
+  await deskSay('앗, {name아}! 안녕!',2600);
+  deskTori.style.left=(innerWidth+20)+'px';await sleep(700);deskTori.classList.add('hidden');
+}
+}
+</script>
+</body>
+</html>
